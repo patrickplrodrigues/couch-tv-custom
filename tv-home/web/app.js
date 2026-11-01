@@ -974,11 +974,40 @@
   }
   var hintTimer = null, hintFlash = "";
   function renderHint() {
-    var text = hintFlash ||
-      (lift ? t("app_lift_hint") : NIGHT && expanded && zone === "grid" ? t("app_add_hint") : "");
-    $("hint").textContent = text;
-    $("hint").classList.toggle("on", !!text);
-    document.documentElement.classList.toggle("hinting", !!text);
+    var el = $("hint");
+    if (!el) return;
+    if (hintFlash) {
+      el.innerHTML = '<span class="tv-toast-msg">' + esc(hintFlash) + '</span>';
+      el.classList.add("on", "is-toast");
+      document.documentElement.classList.add("hinting");
+      return;
+    }
+    el.classList.remove("is-toast");
+    var hintItem = function (k, l) {
+      return '<div class="tv-hint-item"><kbd class="tv-keycap">' + esc(k) + '</kbd><span>' + esc(l) + '</span></div>';
+    };
+    if (lift) {
+      var items = [
+        hintItem("◀ ▶", t("hint_act_move")),
+        hintItem("▼", t("hint_act_send_more")),
+        hintItem("OK", t("hint_act_drop"))
+      ];
+      el.innerHTML = items.join('<span class="tv-hint-sep">•</span>');
+      el.classList.add("on");
+      document.documentElement.classList.add("hinting");
+    } else if (NIGHT && expanded) {
+      var expItems = [
+        hintItem(t("key_hold_ok"), t("hint_act_pin_home")),
+        hintItem("⟵", t("hint_act_back"))
+      ];
+      el.innerHTML = expItems.join('<span class="tv-hint-sep">•</span>');
+      el.classList.add("on");
+      document.documentElement.classList.add("hinting");
+    } else {
+      el.innerHTML = "";
+      el.classList.remove("on");
+      document.documentElement.classList.remove("hinting");
+    }
   }
   function flash(text) {
     clearTimeout(hintTimer);
@@ -2244,7 +2273,7 @@
 
   // the native side calls these
   // Home on the remote also re-reads the lists, so an order arranged on the phone shows straight away
-  window.tv = { testHold: function(i) { g = i; return holdApp(); }, back: goHome, home: function () { if (zone === "settings") closeSettings(); else goHome(); refresh(); },
+  window.tv = { testHold: function(i) { g = i; return holdApp(); }, testDrop: function() { dropLift(); }, testExpand: function() { expanded = true; renderGrid(); paintFocus(); }, back: goHome, home: function () { if (zone === "settings") closeSettings(); else goHome(); refresh(); },
     resume: function () { okReset(); refresh(); if (!OFFLINE) refreshQuick(); refreshWeather(); },
     // the launcher's file picker has copied the chosen photos into its own storage (Home settings)
     photosAdded: function (names) { photosAdded(names); },

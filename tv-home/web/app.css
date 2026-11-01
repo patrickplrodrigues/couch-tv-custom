@@ -518,28 +518,46 @@ body {
 .theme-night.lifting .app:not(.lifted) .face { opacity: 0.7; }
 /* while an app is moved (or a hint shows over the dock) the cards step aside, so the hint has the space */
 .theme-night .shelf { transition: opacity 240ms var(--ease); }
-.theme-night.lifting .shelf, .theme-night.hinting .shelf { opacity: 0; }
+.theme-night.lifting .shelf { opacity: 0.25; filter: blur(2px); }
+.theme-night.hinting .shelf { opacity: 0.85; }
 .hint { display: none; }
+.theme-night .hint {
+  display: none;
+}
 .theme-night .hint.on {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: center;
+  gap: 1.125rem;
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 2rem);
+  bottom: calc(100% + 1.75rem);
   transform: translateX(-50%);
-  white-space: nowrap;
-  padding: 0.5rem 1.375rem;
+  padding: 0.45rem 1.35rem;
   border-radius: 9999px;
+  background: rgba(12, 16, 24, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(1.5rem);
+  -webkit-backdrop-filter: blur(1.5rem);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 50;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.theme-night .hint.on.is-toast {
+  background: rgba(14, 20, 32, 0.9);
+  border-color: rgba(48, 209, 88, 0.4);
+  box-shadow: 0 0.75rem 2.5rem rgba(0, 0, 0, 0.6), 0 0 1rem rgba(48, 209, 88, 0.15);
   font-size: 1.25rem;
-  line-height: 1.75rem;
   font-weight: 600;
   color: #ffffff;
-  background: rgba(14, 18, 28, 0.82);
-  -webkit-backdrop-filter: blur(1.5rem);
-  backdrop-filter: blur(1.5rem);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 0.75rem 2.5rem rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.tv-toast-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #ffffff;
 }
 
   @media (prefers-reduced-motion: reduce) {
