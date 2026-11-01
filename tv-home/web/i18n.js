@@ -888,7 +888,7 @@
 
 
   S.pt = {
-    keep_watching: "Continuar assistindo",
+    keep_watching: "Continuar a ver",
     who_watching: "Quem está assistindo",
     apps: "Apps",
     more_apps: "Mais apps",

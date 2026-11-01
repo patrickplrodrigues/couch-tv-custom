@@ -1335,17 +1335,19 @@
     if (zone === "shelf") {
       var it = data.shows[s];
       if (!it) return;
-      status(it.app ? t("opening_in", { title: it.title, app: it.app.name }) : t("opening", { title: it.title }), true);
+      var el = shelfEls[s];
+      if (el) {
+        el.classList.add("launching");
+        setTimeout(function () { el.classList.remove("launching"); }, 400);
+      }
       if (it.wn && TV && TV.openWatchNext) {
         if (!TV.openWatchNext(String(it.id)) && it.app) TV.launch(it.app.package);
-        status("");
         return;
       }
       api("POST", "/api/continue/open", { id: it.id, who: NOBODY ? "both" : who }, 60000)
-        .then(function (res) { status(res.note || ""); })
+        .then(function (res) { if (res && res.note) status(res.note); })
         .catch(function (e) {
-          // the bridge can't help: at least open the app it was in
-          if (TV && it.app && TV.launch(it.app.package)) { status(""); return; }
+          if (TV && it.app && TV.launch(it.app.package)) return;
           status(e.message);
         });
       return;
@@ -1356,6 +1358,10 @@
     if (a.kind === "gear") { openGear(); return; }
     if (a.kind === "smart") { openSmart(); return; }
 
+    if (el) {
+      el.classList.add("launching");
+      setTimeout(function () { el.classList.remove("launching"); }, 400);
+    }
     opened(a.package);
     if (TV && TV.launch(a.package)) return;
     api("POST", "/api/launch", { app: a.id || a.package }).catch(function (e) { status(e.message); });
