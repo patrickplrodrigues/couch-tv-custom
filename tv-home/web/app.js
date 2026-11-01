@@ -995,32 +995,9 @@
       document.documentElement.classList.add("hinting");
       return;
     }
-    el.classList.remove("is-toast");
-    var hintItem = function (k, l) {
-      return '<div class="tv-hint-item"><kbd class="tv-keycap">' + esc(k) + '</kbd><span>' + esc(l) + '</span></div>';
-    };
-    if (lift) {
-      var items = [
-        hintItem("◀ ▶", t("hint_act_move")),
-        hintItem("▼", t("hint_act_send_more")),
-        hintItem("OK", t("hint_act_drop"))
-      ];
-      el.innerHTML = items.join('<span class="tv-hint-sep">•</span>');
-      el.classList.add("on");
-      document.documentElement.classList.add("hinting");
-    } else if (NIGHT && expanded) {
-      var expItems = [
-        hintItem(t("key_hold_ok"), t("hint_act_pin_home")),
-        hintItem("⟵", t("hint_act_back"))
-      ];
-      el.innerHTML = expItems.join('<span class="tv-hint-sep">•</span>');
-      el.classList.add("on");
-      document.documentElement.classList.add("hinting");
-    } else {
-      el.innerHTML = "";
-      el.classList.remove("on");
-      document.documentElement.classList.remove("hinting");
-    }
+    el.innerHTML = "";
+    el.classList.remove("on", "is-toast");
+    document.documentElement.classList.remove("hinting");
   }
   function flash(text) {
     clearTimeout(hintTimer);

@@ -529,6 +529,7 @@ body {
 .theme-night .hint {
   display: none;
 }
+.theme-night .hint.on:not(.is-toast) { display: none !important; }
 .theme-night .hint.on {
   display: flex;
   align-items: center;
