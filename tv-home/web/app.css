@@ -875,3 +875,42 @@ body {
     40% { transform: scale(0.91) translateZ(0); filter: brightness(1.35); }
     100% { transform: scale(1.04) translateZ(0); filter: brightness(1); }
   }
+
+
+/* ==========================================================================
+   2026/2027 Deep OLED Ambient Canvas (Pure Shader CSS - Zero Photographic Clutter)
+   ========================================================================== */
+html.theme-night,
+.theme-night body {
+  background: #06070a !important;
+}
+
+.theme-night .scenes {
+  display: block; position: fixed; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -12%, rgba(45, 62, 110, 0.35) 0%, rgba(20, 30, 58, 0.18) 50%, transparent 85%),
+    radial-gradient(ellipse 65% 40% at 50% 28%, rgba(58, 32, 75, 0.14) 0%, transparent 70%),
+    radial-gradient(circle at 12% 18%, rgba(25, 40, 75, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 88% 18%, rgba(38, 28, 65, 0.20) 0%, transparent 45%),
+    linear-gradient(180deg, #08090f 0%, #06070a 45%, #040507 100%) !important;
+}
+
+.theme-night .scene .sbg,
+.theme-night .scene .fg {
+  display: none !important;
+}
+
+.theme-night .gclock .fill {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.32) 55%, rgba(255, 255, 255, 0.12) 100%) !important;
+  color: transparent !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+}
+
+.theme-night .gclock .rim {
+  -webkit-text-stroke: 0.08rem rgba(255, 255, 255, 0.40) !important;
+}
+
+.theme-night .gclock {
+  filter: drop-shadow(0 0.75rem 2.5rem rgba(0, 0, 0, 0.8)) drop-shadow(0 0 2rem rgba(255, 255, 255, 0.04)) !important;
+}

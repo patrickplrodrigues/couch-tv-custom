@@ -2342,8 +2342,7 @@
       // photos; ?scene=<id>: one of your own scenes)
       var first = (Q.match(/[?&]scene=([a-z0-9]+)/) || [])[1];
       showScene(Math.max(0, SCENES.map(function (s) { return s.own ? "own" : s.id; }).indexOf(first)));
-      // Auto-rotation disabled: stable cinematic fixed background
-      // if (SCENES.length > 1) setInterval(nextScene, SCENE_MS);
+      // scene rotation disabled: fixed atmospheric background
       // the clock font must be in before the glass is measured
       if (document.fonts) document.fonts.load("300 10px Antonio").then(function () { glassShown = ""; clock(); }).catch(function () {});
       refreshWeather();
@@ -2351,7 +2350,7 @@
     }
     photo = photoForHour(new Date().getHours());
     showPhoto();
-    photoTimer = setInterval(nextPhoto, PHOTO_MS);
+    // photo rotation disabled
     var cached = load();
     if (cached) {
       data.showsBy = cached.showsBy || data.showsBy;
