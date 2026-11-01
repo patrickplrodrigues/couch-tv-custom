@@ -1562,103 +1562,23 @@
     ];
   }
 
-  // ---- look, scenes and the household's own photos ----
-  var SECS_STEPS = [10, 15, 20, 30, 45, 60, 120];
+  // ---- look & canvas style ----
   function lookRows() {
-    var st = sceneState(), rows = [head(t("scenes_head"))];
-    st.order.forEach(function (id) {
-      var sc = sceneById(id);
-      if (!sc) return;
-      var label = sc.own ? t("scene_photo", { n: sc.n }) : sc.mine ? sc.name || t("scene_mine", { n: sc.n }) : t("scene_" + id);
-      rows.push({ kind: "check", key: "scene:" + id, label: label,
-        thumb: sc.own ? sc.src : "backgrounds/" + sc.photo + ".jpg", checked: st.off.indexOf(id) < 0,
-        act: function () { toggleScene(id); }, move: function (d) { moveScene(id, d); } });
-    });
-    var secs = Math.round(SCENE_MS / 1000);
-    rows.push({ kind: "cycle", key: "scene-secs", label: t("scene_secs"), value: t("n_secs", { n: secs }), act: function () {
-      var i = SECS_STEPS.indexOf(secs), n = i < 0 ? 20 : SECS_STEPS[(i + 1) % SECS_STEPS.length];
-      ST.scene_seconds = n; SCENE_MS = n * 1000; saveSettings();
-    } });
-    rows.push({ kind: "cycle", key: "clock", label: t("clock"), value: CLOCK24 ? t("clock_24") : t("clock_12"), act: function () {
-      CLOCK24 = !CLOCK24; ST.clock = CLOCK24 ? "24h" : "12h"; saveSettings(); glassShown = ""; clock();
-    } });
-    if (canPick()) {
-      rows.push(head(t("photos_head")));
-      rows.push({ kind: "action", key: "photo-pick", label: t("photos_pick"), sub: t("photos_pick_sub"), act: pickPhotos });
-    }
-    var ownPhotos = Array.isArray(ST.photos) ? ST.photos : [];
-    if (ownPhotos.length) {
-      if (!canPick()) rows.push(head(t("photos_head")));
-      ownPhotos.forEach(function (p, i) {
-        rows.push({ kind: "action", key: "photo-rm:" + p.id, label: t("photo_remove", { n: i + 1 }), thumb: photoSrc(p), danger: true,
-          act: function () { removePhoto(p.id); } });
-      });
-      rows.push(info("photos-note", t("photos_note")));
-    }
-    return rows;
-  }
-  function setScenes(st) { ST.scene_order = st.order; ST.scenes_off = st.off; saveSettings(); }
-  function toggleScene(id) {
-    var st = sceneState(), i = st.off.indexOf(id);
-    if (i >= 0) st.off.splice(i, 1);
-    else if (st.order.length - st.off.length <= 1) { SET.msg = t("one_scene"); return; }
-    else st.off.push(id);
-    setScenes(st);
-  }
-  function moveScene(id, d) {
-    var st = sceneState(), i = st.order.indexOf(id), j = i + d;
-    if (i < 0 || j < 0 || j >= st.order.length) return;
-    st.order[i] = st.order[j]; st.order[j] = id;
-    setScenes(st);
-  }
-  // The launcher's file picker (Android's "open a document" screen), where the TV has one.
-  function canPick() { try { return !!(TV && TV.canPickPhotos && TV.canPickPhotos()); } catch (e) { return false; } }
-  function pickPhotos() {
-    var ok = false;
-    try { ok = !!TV.pickPhotos(); } catch (e) {}
-    if (!ok) SET.msg = t("photos_no_pick");
-  }
-  function uid() { return Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
-  function photosAdded(names) {
-    var list = [];
-    try { list = typeof names === "string" ? JSON.parse(names) : names || []; } catch (e) { list = []; }
-    var photos = Array.isArray(ST.photos) ? ST.photos.slice() : [], n = 0;
-    list.forEach(function (f) { if (typeof f === "string" && photos.length < 20) { photos.push({ id: uid(), file: f }); n++; } });
-    if (!n) return;
-    ST.photos = photos;
-    saveSettings();
-    SET.msg = n === 1 ? t("photos_added") : t("photos_added_n", { n: n });
-    if (zone === "settings") renderSettings();
-  }
-  function addPhotoUrl(u) {
-    u = (u || "").trim();
-    if (!u) return;
-    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-    if ((ST.photos || []).length >= 20) { SET.msg = t("photos_full"); return; }
-    SET.msg = t("photos_checking");
-    var im = new Image(), done = false;
-    var finish = function (good) {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      if (good) {
-        ST.photos = (Array.isArray(ST.photos) ? ST.photos : []).concat([{ id: uid(), url: u }]);
+    return [
+      info("canvas-style", t("look_canvas_title"), t("look_canvas_val"), t("look_canvas_sub")),
+      { kind: "cycle", key: "clock", label: t("clock"), value: CLOCK24 ? t("clock_24") : t("clock_12"), act: function () {
+        CLOCK24 = !CLOCK24; ST.clock = CLOCK24 ? "24h" : "12h"; saveSettings(); glassShown = ""; clock();
+      } },
+      { kind: "cycle", key: "dock-size", label: t("dock_size_label"), value: t("n_apps", { n: DOCK_APPS }), act: function () {
+        var steps = [10, 11, 12];
+        var idx = steps.indexOf(DOCK_APPS);
+        DOCK_APPS = steps[(idx + 1) % steps.length];
+        ST.dock_size = DOCK_APPS;
         saveSettings();
-        SET.msg = t("photos_added");
-      } else SET.msg = t("photos_bad");
-      if (zone === "settings") renderSettings();
-    };
-    var timer = setTimeout(function () { finish(false); }, 20000);
-    im.onload = function () { finish(im.naturalWidth > 0); };
-    im.onerror = function () { finish(false); };
-    im.src = u;
-  }
-  function removePhoto(id) {
-    var p = (ST.photos || []).filter(function (x) { return x.id === id; })[0];
-    if (!p) return;
-    if (p.file) try { if (TV && TV.removePhoto) TV.removePhoto(p.file); } catch (e) {}
-    ST.photos = ST.photos.filter(function (x) { return x.id !== id; });
-    saveSettings();
+        renderGrid();
+      } },
+      info("look-note", t("look_note"))
+    ];
   }
 
   // ---- apps: the same order as holding OK on the dock, plus hiding ----
