@@ -351,8 +351,6 @@ body {
 .theme-night .qbtn svg { width: 2.25rem; height: 2.25rem; }
 .theme-night .qbtn span { display: none; }
 .theme-night .qbtn.set span { display: inline; }
-/* the picture button always says which mode the TV is in */
-.theme-night #q-picture span { display: inline; }
 .theme-night .qbtn.focus { background: #fff; color: #111; }
 
 /* Keep watching: three glass cards */

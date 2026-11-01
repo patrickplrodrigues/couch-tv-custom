@@ -203,6 +203,7 @@
     quick_needs_bridge: "Needs the computer",
     quick_needs_picture: "Needs the computer and a picture setting",
     quick_needs_inputs: "Needs the computer, or a TV with an input list",
+    quick_always_on: "Always visible",
     quick_note: "OK shows or hides a button. Hold OK to change the order.",
 
     about_version: "Version",
@@ -459,6 +460,7 @@
     quick_needs_bridge: "Necesita el ordenador",
     quick_needs_picture: "Necesita el ordenador y un ajuste de imagen",
     quick_needs_inputs: "Necesita el ordenador o un televisor con lista de entradas",
+    quick_always_on: "Siempre visible",
     quick_note: "OK muestra u oculta un botón. Mantén pulsado OK para cambiar el orden.",
 
     about_version: "Versión",
@@ -613,6 +615,7 @@
     quick_needs_bridge: "Necesita la computadora",
     quick_needs_picture: "Necesita la computadora y una opción de imagen",
     quick_needs_inputs: "Necesita la computadora o una TV con lista de entradas",
+    quick_always_on: "Siempre visible",
     quick_note: "OK muestra u oculta un botón. Mantén presionado OK para cambiar el orden.",
 
     run_alone: "Solo en la TV, sin computadora",
@@ -823,6 +826,7 @@
     quick_needs_bridge: "Serve il computer",
     quick_needs_picture: "Servono il computer e un'impostazione dell'immagine",
     quick_needs_inputs: "Serve il computer, o una TV con un elenco di ingressi",
+    quick_always_on: "Sempre visibile",
     quick_note: "OK mostra o nasconde un pulsante. Tieni premuto OK per cambiare l'ordine.",
 
     about_version: "Versione",
@@ -975,7 +979,7 @@
     sec_language: "Idioma",
     sec_location: "Localização",
     sec_weather: "Clima e Localização",
-    sec_look: "Fundo de Ecrã",
+    sec_look: "Aspeto e Relógio",
     scenes_head: "Cenários de Fundo",
     quick_gear: "Definições",
     quick_gear_sub: "Atalho rápido para as definições no topo",
@@ -996,7 +1000,7 @@
     confirm_remove: "Prima OK novamente para remover",
     confirm_reset: "Prima OK novamente para repor",
 
-    lang_note: "O comando pelo telemóvel tem a sua própria definição de idioma.",
+    lang_note: "Altera o idioma de toda a interface do ecrã inicial e definições.",
 
     loc_now: "Localização atual",
     loc_update: "Atualizar localização",
@@ -1073,6 +1077,8 @@
     quick_needs_bridge: "Requer ligação ativa",
     quick_needs_picture: "Requer suporte a modo de imagem",
     quick_needs_inputs: "Requer TV com menu de entradas",
+    quick_always_on: "Sempre visível",
+    quick_always_on: "Sempre visível",
     quick_note: "OK ativa ou desativa um botão. Mantenha premido OK para reordenar.",
 
     about_version: "Versão",

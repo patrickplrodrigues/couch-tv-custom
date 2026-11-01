@@ -27,7 +27,7 @@
   // read in readConfig() once the page starts (mock.js fills them in for previews). See docs/CONFIG.md.
   var CFG = {}, HOME = {}, TVCFG = {}, QUICK = [];
   var WXCFG = { lat: 38.7223, lon: -9.1393, place: "Lisboa", timezone: "Europe/Lisbon" };
-  var QUICK_ALL = ["sleep", "picture", "input", "gear"];
+  var QUICK_ALL = ["sleep", "input", "gear"];
   // The look: ?theme= for a preview, then Home settings (or the Look button) on this TV, then home.look.
   var THEME = "night", NIGHT = true, CLOCK24 = true;
   // Home settings made on this TV with the gear tile (see "home settings" below). They win over
@@ -171,7 +171,7 @@
     var mine = TV_ID || CFG.default_tv;
     TVCFG = (CFG.tvs || []).filter(function (t) { return t.id === mine; })[0] || (CFG.tvs || [])[0] || {};
     // no "quick" from an older bridge: the sleep timer, and the picture switch where the TV has one
-    QUICK = (Array.isArray(ST.quick) ? ST.quick : TVCFG.quick || ["sleep", "picture"])
+    QUICK = (Array.isArray(ST.quick) ? ST.quick : TVCFG.quick || ["sleep", "input", "gear"])
       .filter(function (q, i, a) { return QUICK_ALL.indexOf(q) >= 0 && a.indexOf(q) === i; });
     THEME = "night"; NIGHT = true;
     document.documentElement.classList.toggle("theme-night", NIGHT);
@@ -607,8 +607,6 @@
   function quickVisible() {
     var list = QUICK.filter(function (q) {
       if (q === "sleep") return !OFFLINE;
-      if (q === "picture") return !OFFLINE && picShown;
-      if (q === "look") return true;
       if (q === "input") return !OFFLINE || nativeInputs();
       if (q === "gear") return true;
       return false;
@@ -640,9 +638,7 @@
       if (q === "sleep") {
         el.innerHTML = ICONS.moon + "<span>" + esc(m ? t(NIGHT ? "off_in_night" : "off_in", { m: m }) : t("sleep_timer")) + "</span>";
         el.classList.toggle("set", !!m);
-      } else if (q === "picture") {
-        el.innerHTML = ICONS.picture + "<span>" + esc(picLabel()) + "</span>";
-        el.classList.toggle("off", !picCanSet);
+
       } else if (q === "look") {
         el.innerHTML = ICONS.look + "<span>" + esc(NIGHT ? t("classic_look") : t("night_look")) + "</span>";
       } else if (q === "input") {
@@ -713,7 +709,6 @@
   function quickAction() {
     var q = quickVisible()[qi];
     if (q === "sleep") openMenu();
-    else if (q === "picture") togglePicture();
     else if (q === "look") toggleLook();
     else if (q === "input") openInputs();
     else if (q === "gear") openSettings();
@@ -722,13 +717,6 @@
     var jobs = [];
     if (QUICK.indexOf("sleep") >= 0) {
       jobs.push(api("GET", "/api/sleep").then(function (j) { sleepEnds = j.ends ? Date.parse(j.ends) : null; }, function () {}));
-    }
-    if (QUICK.indexOf("picture") >= 0) {
-      jobs.push(api("GET", "/api/picture").then(function (j) {
-        picShown = j.supported !== false;
-        picMode = j.mode || null; picCanSet = !!j.can_set;
-        if (j.modes && j.modes.length) picModes = j.modes;
-      }, function () { picShown = false; picCanSet = false; }));
     }
     return Promise.all(jobs).then(renderQuick);
   }
@@ -1620,6 +1608,7 @@
     }
     SET.dirty = true;
     renderGrid();
+    if (zone === "settings") renderSettings();
   }
   // To the end of the dock; a full dock sends its last app behind More apps (as holding OK does).
   function appToHome(pkg) {
@@ -1733,12 +1722,14 @@
 
   // ---- quick buttons ----
   function quickRows() {
-    var on = QUICK.slice(), order = on.concat(QUICK_ALL.filter(function (q) { return on.indexOf(q) < 0; }));
-    var rows = order.map(function (q) {
+    var toggleable = ["sleep", "input"];
+    var on = QUICK.slice();
+    var rows = toggleable.map(function (q) {
       var enabled = on.indexOf(q) >= 0;
       return { kind: "check", key: "quick:" + q, label: t("quick_" + q), checked: enabled, sub: quickNeeds(q),
         act: function () { toggleQuick(q); }, move: enabled ? function (d) { moveQuick(q, d); } : null };
     });
+    rows.push(info("quick-gear-info", t("quick_gear"), t("quick_always_on"), t("quick_gear_sub")));
     rows.push(info("quick-note", t("quick_note")));
     return rows;
   }
@@ -1779,7 +1770,6 @@
   // setting. No launcher behind the page (a browser, a Samsung, the on-TV app, an older launcher):
   // no Updates section at all. mock.js stands in for previews (?update=1).
   var UPD = null;
-  var UPD = null;
   function upd() { return null; }
   function updRead() { return null; }
   function updReady() { return false; }
@@ -1792,15 +1782,14 @@
 
   // Back to config.json for everything but the people and the apps (which have their own lists).
   function resetSettings() {
-    (Array.isArray(ST.photos) ? ST.photos : []).forEach(function (p) {
-      if (p.file) try { if (TV && TV.removePhoto) TV.removePhoto(p.file); } catch (e) {}
-    });
     ST = Array.isArray(ST.hidden_apps) ? { hidden_apps: ST.hidden_apps } : {};
     keep("tvhome.look", null);
     if (window.I18N) window.I18N.set(HOME.language || window.I18N.device());
     saveSettings();
     staticText();
     SET.msg = t("reset_done");
+    SET.msgOk = true;
+    if (zone === "settings") renderSettings();
   }
 
   // ---- typing a place, a name or a photo address ----
