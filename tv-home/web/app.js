@@ -1962,8 +1962,29 @@
       else msgEl.style.color = "#8fd3ff";
     }
     var cur = rows[SET.ri];
-    $("set-hint").textContent = SET.typing ? t("hint_typing") : SET.lift ? t("hint_lift") : SET.col === "secs" ? t("hint_secs") :
-      cur && cur.move ? t("hint_rows_move") : t("hint_rows");
+    var hintItems = [];
+    var hintItem = function (k, l) {
+      return '<div class="tv-hint-item"><kbd class="tv-keycap">' + esc(k) + '</kbd><span>' + esc(l) + '</span></div>';
+    };
+    if (SET.typing) {
+      hintItems.push(hintItem("OK", t("hint_act_done")));
+      hintItems.push(hintItem("⟵", t("hint_act_cancel")));
+    } else if (SET.lift) {
+      hintItems.push(hintItem("▲▼", t("hint_act_move")));
+      hintItems.push(hintItem("OK", t("hint_act_drop")));
+    } else if (SET.col === "secs") {
+      hintItems.push(hintItem("▲▼", t("hint_act_nav")));
+      hintItems.push(hintItem("OK", t("hint_act_open")));
+      hintItems.push(hintItem("⟵", t("hint_act_close")));
+    } else {
+      hintItems.push(hintItem("▲▼", t("hint_act_nav")));
+      hintItems.push(hintItem("OK", cur && cur.kind === "action" ? t("hint_act_open") : t("hint_act_change")));
+      if (cur && cur.move) {
+        hintItems.push(hintItem(t("key_hold_ok"), t("hint_act_move")));
+      }
+      hintItems.push(hintItem("⟵", t("hint_act_back")));
+    }
+    $("set-hint").innerHTML = hintItems.join('<span class="tv-hint-sep">•</span>');
     // keep the focused row well inside the list (a quarter of it from either edge), scrolling only
     // when it gets closer, so short lists and their headings never move
     var f = box.querySelector(".srow.focus");
