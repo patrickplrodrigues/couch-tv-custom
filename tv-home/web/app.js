@@ -175,6 +175,8 @@
       .filter(function (q, i, a) { return QUICK_ALL.indexOf(q) >= 0 && a.indexOf(q) === i; });
     THEME = "night"; NIGHT = true;
     document.documentElement.classList.toggle("theme-night", NIGHT);
+    applyTint(ST.tint || "midnight");
+    resetIdle();
     GRID_COLS = NIGHT ? 12 : 8;
     DOCK_APPS = Math.max(1, Math.min(11, parseInt(HOME.dock_size, 10) || 11));
     if (smartOn()) DOCK_APPS = Math.min(DOCK_APPS, 10);   // the Smart home tile takes one place in the dock
@@ -1316,7 +1318,14 @@
     if (lift) { dropLift(); return; }   // BACK puts a picked-up app down where it is
     if (zone === "pmenu") { if (plift) dropPeople(); else closePop(); paintFocus(); return; }
     if (zone === "menu") { closeMenu(); paintFocus(); return; }   // BACK just closes the sleep choices
-    if (expanded) { expanded = false; renderGrid(); }
+    if (expanded) {
+      expanded = false;
+      renderGrid();
+      zone = "grid";
+      g = gridItems.length - 1; // focus lands right on 'Mais aplicações'
+      paintFocus();
+      return;
+    }
     startFocus();
     paintFocus();
   }
@@ -1585,10 +1594,45 @@
     ];
   }
 
+
+  // ---------------- OLED Ambient Tints & Screen Dimmer ----------------
+  var TINTS = ["midnight", "amber", "twilight", "pure"];
+  var TINT = "midnight";
+  function applyTint(name) {
+    TINT = TINTS.indexOf(name) >= 0 ? name : "midnight";
+    TINTS.forEach(function (t) { document.documentElement.classList.remove("tint-" + t); });
+    document.documentElement.classList.add("tint-" + TINT);
+  }
+  function tintLabel() { return t("tint_" + TINT); }
+  function cycleTint() {
+    var idx = TINTS.indexOf(TINT);
+    var next = TINTS[(idx + 1) % TINTS.length];
+    applyTint(next);
+    ST.tint = next;
+    saveSettings();
+  }
+
+  // 3 minutes OLED idle protection
+  var IDLE_MS = 180000;
+  var idleTimer = null;
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    if (document.documentElement.classList.contains("idle-dimmed")) {
+      document.documentElement.classList.remove("idle-dimmed");
+    }
+    if (zone !== "settings") {
+      idleTimer = setTimeout(function () {
+        document.documentElement.classList.add("idle-dimmed");
+      }, IDLE_MS);
+    }
+  }
+  window.addEventListener("pointerdown", resetIdle, { passive: true });
+  window.addEventListener("mousemove", resetIdle, { passive: true });
   // ---- look & canvas style ----
   function lookRows() {
     return [
       info("canvas-style", t("look_canvas_title"), t("look_canvas_val"), t("look_canvas_sub")),
+      { kind: "cycle", key: "ambient-tint", label: t("look_tint"), value: tintLabel(), act: cycleTint },
       { kind: "cycle", key: "clock", label: t("clock"), value: CLOCK24 ? t("clock_24") : t("clock_12"), act: function () {
         CLOCK24 = !CLOCK24; ST.clock = CLOCK24 ? "24h" : "12h"; saveSettings(); glassShown = ""; clock();
       } },
@@ -2059,6 +2103,7 @@
   var okDown = false, okHeld = false, okTimer = null;
   function okReset() { okDown = false; okHeld = false; clearTimeout(okTimer); }
   document.addEventListener("keydown", function (e) {
+    resetIdle();
     if (typingKey(e)) return;   // typing a place or a name: the keys belong to the text box
     if (isOk(e)) {
       e.preventDefault();

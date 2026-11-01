@@ -847,3 +847,38 @@ html.theme-night,
 .theme-night .gclock {
   filter: drop-shadow(0 0.75rem 2.5rem rgba(0, 0, 0, 0.8)) drop-shadow(0 0 2rem rgba(255, 255, 255, 0.04)) !important;
 }
+
+/* ================= Ambient OLED Tints & Inactivity Dimmer ================= */
+html.tint-midnight #bg {
+  background: radial-gradient(ellipse 90% 55% at 50% -12%, rgba(35, 55, 90, 0.45), transparent 75%),
+              radial-gradient(ellipse 70% 45% at 85% -10%, rgba(20, 35, 60, 0.35), transparent 65%),
+              #06070a;
+}
+html.tint-amber #bg {
+  background: radial-gradient(ellipse 90% 55% at 50% -12%, rgba(95, 65, 30, 0.42), transparent 75%),
+              radial-gradient(ellipse 70% 45% at 85% -10%, rgba(60, 40, 20, 0.32), transparent 65%),
+              #070605;
+}
+html.tint-twilight #bg {
+  background: radial-gradient(ellipse 90% 55% at 50% -12%, rgba(65, 35, 85, 0.42), transparent 75%),
+              radial-gradient(ellipse 70% 45% at 85% -10%, rgba(45, 20, 60, 0.32), transparent 65%),
+              #070508;
+}
+html.tint-pure #bg {
+  background: #000000;
+}
+
+/* OLED Inactivity Dimmer: preserves panel health and relaxes the room */
+html.idle-dimmed .grid,
+html.idle-dimmed .shelf,
+html.idle-dimmed .quick,
+html.idle-dimmed .people,
+html.idle-dimmed .hint {
+  opacity: 0.1 !important;
+  transition: opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+html.idle-dimmed .clock {
+  transform: scale(0.96);
+  opacity: 0.55;
+  transition: opacity 1.5s cubic-bezier(0.16, 1, 0.3, 1), transform 1.5s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
