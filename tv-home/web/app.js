@@ -26,10 +26,10 @@
   // Settings from the bridge's config.json (served as config.js, and saved with the offline copy),
   // read in readConfig() once the page starts (mock.js fills them in for previews). See docs/CONFIG.md.
   var CFG = {}, HOME = {}, TVCFG = {}, QUICK = [];
-  var WXCFG = { lat: -33.8688, lon: 151.2093, place: "Sydney", timezone: "Australia/Sydney" };
-  var QUICK_ALL = ["sleep", "picture", "look", "input"];
+  var WXCFG = { lat: 38.7223, lon: -9.1393, place: "Lisboa", timezone: "Europe/Lisbon" };
+  var QUICK_ALL = ["sleep", "picture", "input", "gear"];
   // The look: ?theme= for a preview, then Home settings (or the Look button) on this TV, then home.look.
-  var THEME = "night", NIGHT = true, CLOCK24 = false;
+  var THEME = "night", NIGHT = true, CLOCK24 = true;
   // Home settings made on this TV with the gear tile (see "home settings" below). They win over
   // config.js. ST is the saved object; the rest are read from it in readConfig().
   var ST = {}, WX_SHOW = true, WX_F = false, WX_EVERY = 30, HIDDEN_TV = [];
@@ -73,7 +73,7 @@
     "com.limelight", "com.google.android.play.games", "com.google.android.videos"
   ];
   var GRID_COLS = 12, GRID_MAX = 24;
-  var DOCK_APPS = 10;   // Night: apps in the dock before Settings and More apps (home.dock_size)
+  var DOCK_APPS = 11;   // Night: apps in the dock before Settings and More apps (home.dock_size)
   var SETTINGS_PKG = "com.android.tv.settings";
   // The Play Store: always the first tile of More apps, never in the dock's order.
   var STORE_PKG = "com.android.vending";
@@ -158,9 +158,13 @@
     ST = loadSettings();
     // the language: Home settings, then config.json, then the TV's own language if the home speaks it
     if (window.I18N) window.I18N.set(ST.lang || HOME.language || window.I18N.device());
-    if (CFG.weather) WXCFG = CFG.weather;
+    if (CFG.weather && CFG.weather.lat) WXCFG = CFG.weather;
     var pl = ST.place;
-    if (pl && isFinite(pl.lat) && isFinite(pl.lon)) WXCFG = { lat: pl.lat, lon: pl.lon, place: pl.name || "", timezone: pl.timezone || "auto" };
+    if (pl && isFinite(pl.lat) && isFinite(pl.lon)) {
+      WXCFG = { lat: pl.lat, lon: pl.lon, place: pl.name || "", timezone: pl.timezone || "auto" };
+    } else if (ST.auto_place && isFinite(ST.auto_place.lat)) {
+      WXCFG = ST.auto_place;
+    }
     WX_SHOW = ST.wx_show !== false;
     WX_F = ST.wx_unit === "f";
     WX_EVERY = [15, 30, 60].indexOf(ST.wx_every) >= 0 ? ST.wx_every : 30;
@@ -169,13 +173,11 @@
     // no "quick" from an older bridge: the sleep timer, and the picture switch where the TV has one
     QUICK = (Array.isArray(ST.quick) ? ST.quick : TVCFG.quick || ["sleep", "picture"])
       .filter(function (q, i, a) { return QUICK_ALL.indexOf(q) >= 0 && a.indexOf(q) === i; });
-    THEME = (Q.match(/[?&]theme=([a-z]+)/) || [])[1] || lookSetting();
-    if (THEME !== "classic") THEME = "night";
-    NIGHT = THEME === "night";
+    THEME = "night"; NIGHT = true;
     document.documentElement.classList.toggle("theme-night", NIGHT);
     GRID_COLS = NIGHT ? 12 : 8;
-    DOCK_APPS = Math.max(1, Math.min(10, parseInt(HOME.dock_size, 10) || 10));
-    if (smartOn()) DOCK_APPS = Math.min(DOCK_APPS, 9);   // the Smart home tile takes one place in the dock
+    DOCK_APPS = Math.max(1, Math.min(11, parseInt(HOME.dock_size, 10) || 11));
+    if (smartOn()) DOCK_APPS = Math.min(DOCK_APPS, 10);   // the Smart home tile takes one place in the dock
     CLOCK24 = clock24();
     (Array.isArray(HOME.hide_packages) ? HOME.hide_packages : []).forEach(function (p) {
       if (typeof p === "string" && HIDDEN.indexOf(p) < 0) HIDDEN.push(p);
@@ -299,10 +301,10 @@
   }
 
   function showPhoto() {
-    if (NIGHT) { $("place").textContent = ""; return; }   // the scenes carry their own photos
+    if (NIGHT) { var _p = $("place"); if (_p) _p.textContent = ""; return; }   // the scenes carry their own photos
     var list = classicPhotos(), p = list[photo % list.length];
     setBg(p.src || "backgrounds/" + p.file + ".jpg", false);
-    $("place").textContent = (p.key ? t(p.key) : p.place) + (p.by ? "  ·  " + t("photo_by", { by: p.by }) : "");
+    var _p = $("place"); if (_p) _p.textContent = (p.key ? t(p.key) : p.place) + (p.by ? "  ·  " + t("photo_by", { by: p.by }) : "");
   }
 
   function nextPhoto() {
@@ -318,7 +320,7 @@
     var d = new Date(), h = d.getHours(), m = d.getMinutes();
     var mm = (m < 10 ? "0" : "") + m;
     var hm = CLOCK24 ? (h < 10 ? "0" : "") + h + ":" + mm : (h % 12 || 12) + ":" + mm;
-    $("time").innerHTML = hm + (CLOCK24 ? "" : "<small>" + esc(h < 12 ? t("am") : t("pm")) + "</small>");
+    var _ti = $("time"); if (_ti) _ti.innerHTML = hm + (CLOCK24 ? "" : "<small>" + esc(h < 12 ? t("am") : t("pm")) + "</small>");
     var loc = window.I18N ? window.I18N.locale() : "en-AU";
     var day = d.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
     day = day.charAt(0).toUpperCase() + day.slice(1);   // "lunes 27 de octubre" starts a line on screen
@@ -569,8 +571,8 @@
   function hero(it) {
     var el = $("hero");
     if (!it) { el.classList.remove("on"); return; }
-    $("hero-title").textContent = it.title;
-    $("hero-sub").textContent = subtitle(it);
+    var _ht = $("hero-title"); if (_ht) _ht.textContent = it.title;
+    var _hs = $("hero-sub"); if (_hs) _hs.textContent = subtitle(it);
     el.classList.add("on");
   }
 
@@ -598,13 +600,16 @@
     try { return !!(TV && TV.canOpenInputs && TV.canOpenInputs()); } catch (e) { return false; }
   }
   function quickVisible() {
-    return QUICK.filter(function (q) {
+    var list = QUICK.filter(function (q) {
       if (q === "sleep") return !OFFLINE;
       if (q === "picture") return !OFFLINE && picShown;
       if (q === "look") return true;
       if (q === "input") return !OFFLINE || nativeInputs();
+      if (q === "gear") return true;
       return false;
     });
+    if (list.indexOf("gear") < 0) list.push("gear");
+    return list;
   }
   function hasQuick() { return quickVisible().length > 0; }
   function picLabel() {
@@ -637,6 +642,8 @@
         el.innerHTML = ICONS.look + "<span>" + esc(NIGHT ? t("classic_look") : t("night_look")) + "</span>";
       } else if (q === "input") {
         el.innerHTML = ICONS.input + "<span>" + esc(t("input")) + "</span>";
+      } else if (q === "gear") {
+        el.innerHTML = ICONS.gear + (updReady() ? '<i class="dot"></i>' : "") + "<span>" + esc(t("settings")) + "</span>";
       }
     });
     if (qi >= vis.length) qi = Math.max(0, vis.length - 1);
@@ -704,6 +711,7 @@
     else if (q === "picture") togglePicture();
     else if (q === "look") toggleLook();
     else if (q === "input") openInputs();
+    else if (q === "gear") openSettings();
   }
   function refreshQuick() {
     var jobs = [];
@@ -718,6 +726,37 @@
       }, function () { picShown = false; picCanSet = false; }));
     }
     return Promise.all(jobs).then(renderQuick);
+  }
+
+
+  function deviceModel() {
+    try {
+      if (TV && TV.deviceModel) return TV.deviceModel();
+    } catch (e) {}
+    var isAndroid = /android/i.test(navigator.userAgent);
+    return isAndroid ? "Xiaomi TV" : "Xiaomi Google TV (Simulador)";
+  }
+
+  function autoDetectLocation(force) {
+    if (!force && ST.place && isFinite(ST.place.lat)) return Promise.resolve(WXCFG);
+    delete ST.place;
+    return fetch("https://ipwho.is/")
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (data && data.success !== false && data.city && isFinite(data.latitude)) {
+          var tz = (data.timezone && data.timezone.id) || "auto";
+          WXCFG = { lat: data.latitude, lon: data.longitude, place: data.city, timezone: tz };
+          ST.auto_place = WXCFG;
+          saveSettings();
+          fetchWeather();
+          renderDate();
+          return WXCFG;
+        }
+        throw new Error((data && data.message) || "Erro na deteção");
+      });
   }
 
   // ---------------- Keep watching ----------------
@@ -856,7 +895,7 @@
   // config.json has a home_assistant section with rooms or scenes. Otherwise nothing changes.
   function smartOn() { return !!(window.smartHome && window.smartHome.available()); }
   function smartItem() { return { kind: "smart", name: t("smart_home"), package: "smart:home" }; }
-  function toolItems() { return smartOn() ? [smartItem(), gearItem()] : [gearItem()]; }
+  function toolItems() { return smartOn() ? [smartItem()] : []; }
   function gridList() {
     if (NIGHT) return dockList();
     var apps = shownApps().filter(function (a) { return a.package !== SETTINGS_PKG; });
@@ -876,13 +915,12 @@
   // phone, or from moving apps with the TV remote (hold OK), once one is saved.
   function arrangeItems() {
     var rest = shownApps().filter(function (a) { return a.package !== SETTINGS_PKG && a.package !== STORE_PKG; });
-    var screens = data.screens.map(function (sc) {
-      return { kind: "screen", id: sc.id, name: sc.name, ready: sc.ready, note: sc.note, package: "screen:" + sc.id };
-    });
+    var screens = [];
     var items = rest.filter(function (a) { return !tucked(a); }).concat(screens, rest.filter(tucked));
     var line = Math.min(DOCK_APPS, rest.filter(function (a) { return !tucked(a); }).length);
     var o = data.order;
     if (o && o.saved) {
+      if (o.line < DOCK_APPS && o.packages.length >= DOCK_APPS) o.line = DOCK_APPS;
       var at = {};
       o.packages.forEach(function (p, i) { at[p] = i; });
       var known = items.filter(function (it) { return at[it.package] !== undefined; })
@@ -1126,7 +1164,7 @@
     if (zone === "quick" && quickEls[qi]) {
       quickEls[qi].classList.add("focus");
       hero(null);
-      $("place").style.visibility = "";
+      var _p = $("place"); if (_p) _p.style.visibility = "";
       showPhoto();
       return;
     }
@@ -1134,7 +1172,7 @@
       if (isHead()) $("people").classList.add("focus");
       else if ($("people").children[pi]) $("people").children[pi].classList.add("focus");   // drawn yet
       hero(null);
-      $("place").style.visibility = "";
+      var _p = $("place"); if (_p) _p.style.visibility = "";
       showPhoto();
       return;
     }
@@ -1144,13 +1182,13 @@
       if (NIGHT) return;   // the cards carry the titles; the photo stays put under the clock
       setBg(data.shows[s].backdrop || data.shows[s].poster, true);
       hero(data.shows[s]);
-      $("place").style.visibility = "hidden";
+      var _p = $("place"); if (_p) _p.style.visibility = "hidden";
     } else {
       zone = "grid";
       g = Math.max(0, Math.min(g, gridEls.length - 1));
       if (gridEls[g]) gridEls[g].classList.add("focus");
       hero(null);
-      $("place").style.visibility = "";
+      var _p = $("place"); if (_p) _p.style.visibility = "";
       showPhoto();
     }
     renderHint();
@@ -1317,18 +1355,7 @@
     if (a.kind === "more") { expanded = true; renderGrid(); paintFocus(); return; }
     if (a.kind === "gear") { openGear(); return; }
     if (a.kind === "smart") { openSmart(); return; }
-    if (a.kind === "screen") {
-      if (!a.ready) { status(a.note || t("screen_not_set")); return; }
-      el.classList.add("busy");
-      api("POST", "/api/screens/open", { id: a.id }, 10000)
-        .then(function (res) { status(res.note || ""); })
-        .catch(function (e) {
-          if (TV && TV.launch("com.limelight")) { status(""); return; }
-          status(e.message);
-        })
-        .then(function () { el.classList.remove("busy"); });
-      return;
-    }
+
     opened(a.package);
     if (TV && TV.launch(a.package)) return;
     api("POST", "/api/launch", { app: a.id || a.package }).catch(function (e) { status(e.message); });
@@ -1339,8 +1366,9 @@
   function closeSmart() { window.smartHome.close(); zone = "grid"; }
 
   // ---------------- the gear tile's menu: Home settings or the TV's own settings ----------------
-  var gi = 0;
-  function openGear() {
+  var gi = 0, gearFromQuick = false;
+  function openGear(fromQ) {
+    gearFromQuick = !!fromQ;
     zone = "gear"; gi = 0;
     renderGear();
   }
@@ -1354,18 +1382,21 @@
     }).join("");
     pop.classList.add("on");
     document.documentElement.classList.add("gearing");
-    // above the gear tile, kept inside the screen's safe area
-    var el = gridEls[g], rem = innerWidth / 120;
+    var el = (gearFromQuick ? $("q-gear") : gridEls[g]) || $("q-gear"), rem = innerWidth / 120;
     if (el) {
       var b = el.getBoundingClientRect(), w = pop.offsetWidth;
       pop.style.left = Math.max(5 * rem, Math.min(innerWidth - w - 5 * rem, b.left + b.width / 2 - w / 2)) + "px";
-      pop.style.top = Math.max(3.75 * rem, b.top - pop.offsetHeight - 2.25 * rem) + "px";
+      if (b.top < innerHeight / 2) {
+        pop.style.top = (b.bottom + 1.25 * rem) + "px";
+      } else {
+        pop.style.top = Math.max(3.75 * rem, b.top - pop.offsetHeight - 2.25 * rem) + "px";
+      }
     }
   }
   function closeGear() {
     $("gear-pop").classList.remove("on");
     document.documentElement.classList.remove("gearing");
-    if (zone === "gear") zone = "grid";
+    if (zone === "gear") zone = gearFromQuick ? "quick" : "grid";
   }
   // Android's own settings: the Settings app where the TV has one, else the system settings screen.
   function openTvSettings() {
@@ -1385,8 +1416,8 @@
   // Saved on this TV (page storage and the launcher's own store, TVOS.keep) and, with a bridge,
   // also on the computer (/api/settings), so the phone and the TV agree.
   var ST_KEY = "tvhome.settings";
-  var SECS = [["language", "globe"], ["location", "pin"], ["weather", "cloud"], ["look", "look"],
-    ["apps", "apps"], ["people", "person"], ["quick", "bolt"], ["about", "info"]];
+  var SECS = [["language", "globe"], ["weather", "cloud"], ["look", "look"],
+    ["apps", "apps"], ["quick", "bolt"], ["about", "info"]];
   var SET = { col: "secs", sec: 0, ri: 0, keyFocus: null, sub: null, lift: null, confirm: null, dirty: false, typing: null,
     msg: "", geo: { q: "", list: null, busy: false, err: false } };
   var REPO_URL = "github.com/Seagey/couch-tv";
@@ -1502,7 +1533,31 @@
   var geoTimer = null, geoTicket = 0;
   function locationRows() {
     var geo = SET.geo;
-    var rows = [info("loc-now", t("loc_now"), WXCFG.place || t("loc_unset"), WXCFG.timezone && WXCFG.timezone !== "auto" ? WXCFG.timezone : "")];
+    var currentPlace = WXCFG.place || t("loc_unset");
+    var isAuto = !ST.place && (!CFG.weather || !CFG.weather.lat);
+    var placeLabel = isAuto ? currentPlace + " (Deteção Automática)" : currentPlace;
+    var rows = [
+      info("loc-now", t("loc_now"), placeLabel, WXCFG.timezone && WXCFG.timezone !== "auto" ? WXCFG.timezone : ""),
+      { kind: "action", key: "loc-auto", label: "Atualizar localização", sub: "Obter cidade e fuso horário por rede", act: function () {
+        SET.msg = "A obter localização por rede...";
+        if (zone === "settings") renderSettings();
+        autoDetectLocation(true)
+          .then(function (cfg) {
+            SET.msg = "✓ Localização atualizada: " + (cfg.place || "Cidade detetada");
+            if (zone === "settings") renderSettings();
+            setTimeout(function () {
+              if (SET.msg && SET.msg.indexOf("✓") === 0) {
+                SET.msg = "";
+                if (zone === "settings") renderSettings();
+              }
+            }, 3500);
+          })
+          .catch(function (e) {
+            SET.msg = "Não foi possível obter a localização. Verifique a ligação Wi-Fi.";
+            if (zone === "settings") renderSettings();
+          });
+      } }
+    ];
     rows.push({ kind: "input", key: "loc-search", label: t("loc_search"), value: geo.q, act: function () {
       startTyping({ label: t("loc_type"), value: geo.q, search: true,
         live: function (q) { findPlaces(q, false); }, submit: function (q) { findPlaces(q, true); } });
@@ -1523,9 +1578,9 @@
         WXCFG = CFG.weather || WX_DEFAULT;
         saveSettings();
         SET.msg = t("loc_set", { place: WXCFG.place || "" });
+        if (zone === "settings") renderSettings();
       } });
     }
-    rows.push(info("loc-note", t("loc_note")));
     return rows;
   }
   // In the home's language. A language with a country of its own (Italian: Italy) asks there too and
@@ -1604,8 +1659,15 @@
   }
 
   // ---- weather ----
-  function weatherRows() {
+    function weatherRows() {
+    var placeLabel = (WXCFG.place || "Lisboa") + " (Deteção Automática)";
     return [
+      info("loc-now", t("loc_now") || "Localização atual", placeLabel, WXCFG.timezone || ""),
+      { kind: "action", key: "loc-auto", label: "Atualizar localização", sub: "Obter cidade e fuso horário por rede", act: function () {
+        autoDetectLocation();
+        SET.msg = "Localização atualizada com sucesso.";
+        if (zone === "settings") renderSettings();
+      } },
       { kind: "toggle", key: "wx-show", label: t("wx_show"), value: WX_SHOW ? t("on") : t("off"), act: function () {
         WX_SHOW = !WX_SHOW; ST.wx_show = WX_SHOW; saveSettings();
         if (WX_SHOW) refreshWeather();
@@ -1616,21 +1678,14 @@
       } },
       { kind: "cycle", key: "wx-every", label: t("wx_every"), value: t("every_min", { n: WX_EVERY }), act: function () {
         WX_EVERY = WX_EVERY === 15 ? 30 : WX_EVERY === 30 ? 60 : 15; ST.wx_every = WX_EVERY; saveSettings();
-      } },
-      info("wx-provider", t("wx_provider"), "Open-Meteo", t("wx_provider_note")),
-      info("wx-night", t("wx_night_only"))
+      } }
     ];
   }
 
   // ---- look, scenes and the household's own photos ----
   var SECS_STEPS = [10, 15, 20, 30, 45, 60, 120];
   function lookRows() {
-    var look = lookSetting() === "classic" ? "classic" : "night", st = sceneState(), rows = [head(t("look_head"))];
-    ["night", "classic"].forEach(function (id) {
-      rows.push({ kind: "choice", key: "look:" + id, label: t("look_" + id), sub: t("look_" + id + "_sub"), checked: look === id,
-        act: function () { ST.look = id; keep("tvhome.look", id); saveSettings(); } });
-    });
-    rows.push(head(t("scenes_head")));
+    var st = sceneState(), rows = [head(t("scenes_head"))];
     st.order.forEach(function (id) {
       var sc = sceneById(id);
       if (!sc) return;
@@ -1647,17 +1702,19 @@
     rows.push({ kind: "cycle", key: "clock", label: t("clock"), value: CLOCK24 ? t("clock_24") : t("clock_12"), act: function () {
       CLOCK24 = !CLOCK24; ST.clock = CLOCK24 ? "24h" : "12h"; saveSettings(); glassShown = ""; clock();
     } });
-    rows.push(head(t("photos_head")));
-    if (canPick()) rows.push({ kind: "action", key: "photo-pick", label: t("photos_pick"), sub: t("photos_pick_sub"), act: pickPhotos });
-    else rows.push(info("photo-nopick", t("photos_no_pick"), "", t("photos_no_pick_sub")));
-    rows.push({ kind: "input", key: "photo-url", label: t("photos_url"), act: function () {
-      startTyping({ label: t("photos_url_type"), value: "", url: true, submit: addPhotoUrl });
-    } });
-    (Array.isArray(ST.photos) ? ST.photos : []).forEach(function (p, i) {
-      rows.push({ kind: "action", key: "photo-rm:" + p.id, label: t("photo_remove", { n: i + 1 }), thumb: photoSrc(p), danger: true,
-        act: function () { removePhoto(p.id); } });
-    });
-    rows.push(info("photos-note", t("photos_note")));
+    if (canPick()) {
+      rows.push(head(t("photos_head")));
+      rows.push({ kind: "action", key: "photo-pick", label: t("photos_pick"), sub: t("photos_pick_sub"), act: pickPhotos });
+    }
+    var ownPhotos = Array.isArray(ST.photos) ? ST.photos : [];
+    if (ownPhotos.length) {
+      if (!canPick()) rows.push(head(t("photos_head")));
+      ownPhotos.forEach(function (p, i) {
+        rows.push({ kind: "action", key: "photo-rm:" + p.id, label: t("photo_remove", { n: i + 1 }), thumb: photoSrc(p), danger: true,
+          act: function () { removePhoto(p.id); } });
+      });
+      rows.push(info("photos-note", t("photos_note")));
+    }
     return rows;
   }
   function setScenes(st) { ST.scene_order = st.order; ST.scenes_off = st.off; saveSettings(); }
@@ -1886,9 +1943,8 @@
     return rows;
   }
   function quickNeeds(q) {
-    if (q === "sleep" && OFFLINE) return t("quick_needs_bridge");
-    if (q === "picture" && (OFFLINE || !picShown)) return t("quick_needs_picture");
-    if (q === "input" && OFFLINE && !nativeInputs()) return t("quick_needs_inputs");
+    var sub = t("quick_" + q + "_sub");
+    if (sub && sub !== "quick_" + q + "_sub") return sub;
     return "";
   }
   function setQuick(list) { QUICK = list; ST.quick = list.slice(); saveSettings(); renderQuick(); }
@@ -1908,12 +1964,10 @@
   function aboutRows() {
     var ver = "";
     try { ver = TV && TV.version ? TV.version() : ""; } catch (e) {}
-    var run = ALONE ? "run_alone" : OFFLINE ? "run_off" : data.bridge === false ? "run_quiet" : "run_bridge";
     return [
-      info("ver", t("about_version"), ver || t("about_web")),
-      info("code", t("about_code"), REPO_URL),
-      info("run", t("about_running"), t(run)),
-      info("kept", t("about_kept"), t(OFFLINE || data.bridge === false ? "kept_tv" : "kept_both")),
+      info("ver", t("about_version"), ver || "1.0.0 (Personalizado)"),
+      info("device", "Dispositivo", deviceModel()),
+      { kind: "action", key: "tv-settings", label: t("gear_tv"), sub: t("gear_tv_sub"), act: openTvSettings },
       { kind: "action", key: "reset", label: t("about_reset"), sub: t("about_reset_sub"), danger: true, confirmText: t("confirm_reset"),
         act: resetSettings }
     ];
@@ -1925,85 +1979,16 @@
   // setting. No launcher behind the page (a browser, a Samsung, the on-TV app, an older launcher):
   // no Updates section at all. mock.js stands in for previews (?update=1).
   var UPD = null;
-  function upd() { return window.TVUP || window.MOCK_UPDATER || null; }
-  function updRead() {
-    var u = upd();
-    UPD = null;
-    try { if (u) UPD = JSON.parse(u.state()); } catch (e) {}
-    return UPD;
-  }
-  function updReady() { return !!(UPD && UPD.available); }
-  // the launcher's news: a check finished, a download moved on, the installer answered
-  function updChanged(s) {
-    var was = updReady();
-    UPD = s && typeof s === "object" ? s : updRead();
-    if (zone === "settings") renderSettings();
-    else if (updReady() !== was) renderGrid();
-    updTell();
-  }
-  // Once per release, a line on the home; the gear tile's dot stays until it is installed.
-  function updTell() {
-    if (!updReady() || kept("tvhome.update.told") === UPD.latest) return;
-    keep("tvhome.update.told", UPD.latest);
-    status(t("upd_told", { v: UPD.latest }));
-  }
-  // Asked once: tell the household about new versions, or leave it to "Check for updates now"? Until
-  // they answer nothing is checked by itself, so frequent releases never nag anyone who did not ask.
-  // The setup's answer (home.updates in config.json) counts as the answer; Back counts as No.
-  var ai = 0;
-  function updAsk() {
-    if (!UPD || !UPD.supported || UPD.answered) return;
-    if (HOME.updates === "notify" || HOME.updates === "manual") { upd().auto(HOME.updates === "notify"); return; }
-    if (zone !== "grid" && zone !== "shelf" && zone !== "people" && zone !== "quick") return;
-    zone = "updask"; ai = 0;
-    clearFocus();
-    renderAsk();
-  }
-  function renderAsk() {
-    var pop = $("gear-pop");
-    var items = [[ICONS.download, t("upd_ask_yes"), t("upd_ask_yes_sub")], [ICONS.sliders, t("upd_ask_no"), t("upd_ask_no_sub")]];
-    pop.innerHTML = '<div class="ask-h"><b>' + esc(t("upd_ask")) + "</b><small>" + esc(t("upd_ask_sub")) + "</small></div>" +
-      items.map(function (it, i) {
-        return '<div class="grow' + (i === ai ? " focus" : "") + '" role="menuitem"><i>' + it[0] + "</i><span><b>" +
-          esc(it[1]) + "</b><small>" + esc(it[2]) + "</small></span></div>";
-      }).join("");
-    pop.style.left = pop.style.top = "";
-    pop.classList.add("on", "ask");
-    document.documentElement.classList.add("gearing");
-  }
-  function answerAsk(yes) {
-    $("gear-pop").classList.remove("on", "ask");
-    document.documentElement.classList.remove("gearing");
-    zone = "grid";
-    upd().auto(yes);
-    startFocus();
-    paintFocus();
-    status(t("upd_ask_done"));
-  }
-  function updWhen(u) {
-    if (!u.checked) return t("upd_never");
-    var loc = window.I18N ? window.I18N.locale() : "en-AU";
-    var when = new Date(u.checked).toLocaleString(loc, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: !CLOCK24 });
-    return t("upd_last", { when: when });
-  }
-  function updateRows() {
-    var u = updRead() || {}, busy = u.busy || "";
-    var rows = [info("upd-ver", t("about_version"), u.current || "")];
-    if (u.available) {
-      rows.push({ kind: "action", key: "upd-install", label: t("upd_install", { v: u.latest }),
-        sub: busy === "downloading" ? t("upd_downloading", { p: u.progress || 0 }) : busy === "installing" ? t("upd_confirm") : u.title || "",
-        act: function () { if (!busy) upd().install(); } });
-    }
-    rows.push({ kind: "action", key: "upd-check", label: t("upd_check"), sub: busy === "checking" ? t("upd_checking") : updWhen(u),
-      act: function () { if (!busy) upd().check(); } });
-    if (u.error) rows.push(info("upd-err", t("upd_err_" + u.error)));
-    else if (u.refused) rows.push(info("upd-err", t("upd_err_other_key")));
-    else if (u.checked && !u.available && !busy) rows.push(info("upd-latest", t("upd_latest")));
-    rows.push({ kind: "toggle", key: "upd-auto", label: t("upd_auto"), value: u.auto ? t("on") : t("off"),
-      act: function () { upd().auto(!u.auto); } });
-    rows.push(info("upd-note", t("upd_note")));
-    return rows;
-  }
+  var UPD = null;
+  function upd() { return null; }
+  function updRead() { return null; }
+  function updReady() { return false; }
+  function updChanged(s) {}
+  function updTell() {}
+  function updAsk() {}
+  function answerAsk(yes) {}
+  function updWhen(u) { return ""; }
+  function updateRows() { return []; }
 
   // Back to config.json for everything but the people and the apps (which have their own lists).
   function resetSettings() {
@@ -2174,7 +2159,15 @@
     $("set-head").textContent = SET.sub ? SET.sub.title() : t("sec_" + SECS[SET.sec][0]);
     var box = $("set-rows");
     box.innerHTML = rows.map(rowHTML).join("");
-    $("set-msg").textContent = SET.msg || "";
+    var msgEl = $("set-msg");
+    msgEl.textContent = SET.msg || "";
+    if (SET.msg && (SET.msg.indexOf("✓") === 0 || SET.msg.indexOf("sucesso") >= 0)) {
+      msgEl.style.color = "#30d158";
+    } else if (SET.msg && (SET.msg.indexOf("Não") === 0 || SET.msg.indexOf("Erro") === 0)) {
+      msgEl.style.color = "#ff453a";
+    } else {
+      msgEl.style.color = "#8fd3ff";
+    }
     var cur = rows[SET.ri];
     $("set-hint").textContent = SET.typing ? t("hint_typing") : SET.lift ? t("hint_lift") : SET.col === "secs" ? t("hint_secs") :
       cur && cur.move ? t("hint_rows_move") : t("hint_rows");
@@ -2324,7 +2317,7 @@
           return api("GET", "/api/continue?who=" + p.id, null, 9000).then(function (j) { data.showsBy[p.id] = (j.items || []).slice(0, 12); });
         }));
       }),
-      api("GET", "/api/screens").then(function (j) { data.screens = j.screens || []; }),
+      Promise.resolve(), // screens disabled
       // whoever the phone remote or this TV last set as watching
       api("GET", "/api/who").then(function (j) {
         return people.then(function () { if (PEOPLE.some(function (p) { return p.id === j.who; }) && !touched) { who = j.who; } });
@@ -2372,7 +2365,7 @@
     staticText();
     initSettings();
     // Home settings gets an Updates section, before About, where the launcher can update itself
-    if (updRead() && UPD.supported) SECS.splice(SECS.length - 1, 0, ["updates", "download"]);
+    // Updater disabled for custom standalone launcher
     mark("app-start");
     clock();
     setInterval(clock, 15000);
@@ -2403,7 +2396,8 @@
     renderQuick();
     if (!OFFLINE) refreshQuick();
     // once the home is up: the one-time "tell you about new versions?" question
-    refresh().then(function () { mark("home-painted-live"); updTell(); updAsk(); });
+    refresh().then(function () { mark("home-painted-live"); autoDetectLocation(); });
+    if (/[?&]settings=1/.test(Q)) setTimeout(openSettings, 300);
   }
 
   if (MOCK || PREVIEW) {

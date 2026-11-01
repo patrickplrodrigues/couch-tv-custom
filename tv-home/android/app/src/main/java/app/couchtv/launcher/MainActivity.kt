@@ -120,7 +120,7 @@ class MainActivity : Activity() {
             }
         } else if (offline || fallback != null) connect()
         io.execute { warmApps() }
-        Updater.resumed(this)   // the daily look for a new release (Home settings, Updates)
+        // Updater disabled for custom private launcher: Updater.resumed(this)
     }
 
     override fun onPause() {
@@ -252,7 +252,7 @@ class MainActivity : Activity() {
         settings.textZoom = 100
         addJavascriptInterface(Native(), "TVOS")
         addJavascriptInterface(HomeAssistant.Page(this@MainActivity, this), "TVHA")   // smart home, see HomeAssistant.kt
-        addJavascriptInterface(Updater.Page(this@MainActivity, this), "TVUP")   // updates from GitHub releases, see Updater.kt
+        // addJavascriptInterface(Updater.Page(this@MainActivity, this), "TVUP") // disabled for custom launcher
         webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
                 if (!loadFailed && url.startsWith("http")) {
@@ -471,6 +471,13 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun version(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
+        fun deviceModel(): String {
+            val man = Build.MANUFACTURER?.replaceFirstChar { it.uppercase() } ?: "Xiaomi"
+            val mod = Build.MODEL ?: "Google TV"
+            return if (mod.startsWith(man, ignoreCase = true)) mod else "$man $mod"
+        }
 
         // The TV's own input list (HDMI and the rest), for the Input quick button when there is no
         // bridge to press the TV_INPUT key. Only where the TV has a screen for it.

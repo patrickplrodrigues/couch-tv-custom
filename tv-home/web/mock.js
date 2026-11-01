@@ -32,20 +32,19 @@
 
   // ---------- the settings config.js would carry ----------
   var NAMES = ["Alex", "Sam", "Jordan", "Riley", "Casey", "Morgan", "Taylor", "Jamie"];
-  var cfg = { weather: { lat: -33.8688, lon: 151.2093, place: "Sydney", timezone: "Australia/Sydney" },
+  var cfg = {
     default_tv: "living-room", tvs: [{ id: "living-room", name: "Living room" }], home: {} };
   var n = arg("people");
-  if (n !== null) {
-    cfg.people = NAMES.slice(0, Math.max(0, Math.min(8, parseInt(n, 10) || 0))).map(function (name) {
-      return { id: name.toLowerCase(), name: name };
-    });
-  }
+  var count = n !== null ? parseInt(n, 10) || 0 : 1; // Default to 1 person (no switcher)
+  cfg.people = NAMES.slice(0, Math.max(0, Math.min(8, count))).map(function (name) {
+    return { id: name.toLowerCase(), name: name };
+  });
   if (arg("quick") !== null) cfg.tvs[0].quick = arg("quick").split(",").filter(Boolean);
   if (arg("picture")) cfg.tvs[0].picture_modes = ["Calibrated", "Dynamic"];
   if (arg("look")) cfg.home.look = arg("look");
   if (arg("clock")) cfg.home.clock = arg("clock");
   if (arg("lang")) cfg.home.language = arg("lang");
-  if (arg("dock")) cfg.home.dock_size = parseInt(arg("dock"), 10);
+  cfg.home.dock_size = arg("dock") !== null ? parseInt(arg("dock"), 10) : 11;
   if (arg("scenes")) cfg.home.scenes = arg("scenes").split(",");
   if (arg("secs")) cfg.home.scene_seconds = parseInt(arg("secs"), 10);
   if (arg("myscenes")) try { cfg.home.my_scenes = JSON.parse(arg("myscenes")); } catch (e) {}
@@ -154,7 +153,7 @@
     { id: "m4", title: "Fisk", season: 3, episode: 1, app: app("abc-iview", "ABC iview", "au.net.abc.iview"), backdrop: jw("backdrop/301043232/s1440/fisk"), progress: 0.55 },
     { id: "m5", title: "Slow Horses", season: 4, episode: 3, app: app("apple-tv", "Apple TV", "com.apple.atve.androidtv.appletv"), backdrop: jw("backdrop/272750278/s1440/slow-horses"), progress: 0.3 }
   ];
-  var screens = [{ id: "desktop", name: "Desktop", kind: "moonlight", ready: true, note: "" }];
+  var screens = [];
   var people = function () {
     return store.get("api.people") || cfg.people || [{ id: "person1", name: "Person 1" }, { id: "person2", name: "Person 2" }];
   };
