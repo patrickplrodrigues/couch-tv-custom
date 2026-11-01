@@ -375,16 +375,29 @@ body {
   gap: 1.375rem;
 }
 .theme-night .shelf-head h2 { font-size: 1.5625rem; font-weight: 600; color: rgba(255, 255, 255, 0.78); }
-.ncard { display: flex; align-items: center; gap: 1.25rem; width: 32.5rem; padding: 1rem; border-radius: 1.875rem; transition: transform 240ms var(--ease), box-shadow 240ms var(--ease); }
-.ncard .thumb { width: 10.5rem; height: 5.9375rem; flex: none; border-radius: 1rem; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
-.ncard .t { min-width: 0; flex: 1; }
-.ncard .nap { display: flex; align-items: center; gap: 0.625rem; font-size: 1.1875rem; line-height: 1.5rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.58); white-space: nowrap; overflow: hidden; }
-.ncard .nap img { width: 1.625rem; height: 1.625rem; border-radius: 0.4375rem; object-fit: cover; }
-.ncard b { display: block; margin-top: 0.375rem; font-size: 1.8125rem; line-height: 2.25rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ncard i { display: block; font-style: normal; font-size: 1.3125rem; line-height: 1.75rem; color: rgba(255, 255, 255, 0.78); }
-.ncard .nbar { display: block; height: 0.3125rem; margin-top: 0.625rem; border-radius: 0.2rem; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
-.ncard .nbar i { height: 100%; background: #fff; }
-.ncard.focus { transform: scale(1.05); box-shadow: 0 0 0 0.1875rem #fff, 0 1.25rem 2.5rem rgba(0, 0, 0, 0.45); }
+  .ncard {
+    position: relative; display: flex; align-items: center; gap: 1.25rem; width: 32.5rem; padding: 1rem; border-radius: 1.875rem;
+    transition: transform 260ms var(--ease), box-shadow 260ms var(--ease), background 260ms ease, border-color 260ms ease;
+    will-change: transform; transform: translateZ(0);
+  }
+  .ncard::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, transparent 60%);
+    opacity: 0; transition: opacity 260ms ease; pointer-events: none;
+  }
+  .ncard .thumb { width: 10.5rem; height: 5.9375rem; flex: none; border-radius: 1rem; object-fit: cover; background: rgba(255, 255, 255, 0.08); }
+  .ncard .t { min-width: 0; flex: 1; }
+  .ncard .nap { display: flex; align-items: center; gap: 0.625rem; font-size: 1.1875rem; line-height: 1.5rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.58); white-space: nowrap; overflow: hidden; }
+  .ncard .nap img { width: 1.625rem; height: 1.625rem; border-radius: 0.4375rem; object-fit: cover; }
+  .ncard b { display: block; margin-top: 0.375rem; font-size: 1.8125rem; line-height: 2.25rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ncard i { display: block; font-style: normal; font-size: 1.3125rem; line-height: 1.75rem; color: rgba(255, 255, 255, 0.78); }
+  .ncard .nbar { display: block; height: 0.375rem; margin-top: 0.625rem; border-radius: 0.25rem; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
+  .ncard .nbar i { height: 100%; background: linear-gradient(90deg, #ff416c 0%, #ff4b2b 100%); box-shadow: 0 0 0.75rem rgba(255, 75, 43, 0.6); }
+  .ncard.focus {
+    transform: scale(1.06) translateY(-0.25rem) translateZ(0);
+    box-shadow: 0 0 0 0.1875rem rgba(255, 255, 255, 0.95), 0 1.5rem 3rem rgba(0, 0, 0, 0.65), 0 0 2rem rgba(255, 255, 255, 0.3);
+  }
+  .ncard.focus::after { opacity: 1; }
 
 /* the dock */
 .theme-night .apps {
@@ -621,17 +634,26 @@ body {
 .setting .tile.focus .face, .setting .tile.focus .face::after { animation: none; }
 .set-side { display: flex; flex-direction: column; min-height: 0; }
 .set-title { margin: 2.25rem 0 2.5rem 1.25rem; font-size: 2.875rem; line-height: 3.75rem; font-weight: 700; letter-spacing: -0.022em; white-space: nowrap; }
-.set-secs { display: flex; flex-direction: column; gap: 0.375rem; }
-.ssec {
-  display: flex; align-items: center; gap: 1.25rem; min-height: 4.75rem; padding: 0.5rem 1.5rem 0.5rem 0.875rem; border-radius: 1.5rem;
-  font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; color: rgba(255, 255, 255, 0.76);
-  transition: transform 200ms var(--ease), background 200ms var(--ease), box-shadow 200ms var(--ease);
+.set-secs { position: relative; display: flex; flex-direction: column; gap: 0.375rem; }
+.ssec-pill {
+  position: absolute; left: 0; right: 0; height: 4.75rem; border-radius: 1.5rem;
+  background: #ffffff; box-shadow: 0 1rem 2.25rem rgba(0, 0, 0, 0.45); pointer-events: none; z-index: 0;
+  transition: transform 260ms var(--ease), opacity 200ms ease, background 240ms ease, box-shadow 240ms ease;
+  opacity: 0; will-change: transform; transform: translateZ(0);
 }
-.ssec i { display: flex; flex: none; align-items: center; justify-content: center; width: 3.25rem; height: 3.25rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.1); }
+.settings.in-rows .ssec-pill { background: rgba(255, 255, 255, 0.16); box-shadow: none; }
+.ssec {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 1.25rem; min-height: 4.75rem; padding: 0.5rem 1.5rem 0.5rem 0.875rem; border-radius: 1.5rem;
+  font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; color: rgba(255, 255, 255, 0.76);
+  transition: color 200ms ease, transform 200ms var(--ease);
+}
+.ssec i { display: flex; flex: none; align-items: center; justify-content: center; width: 3.25rem; height: 3.25rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.1); transition: background 200ms ease; }
 .ssec svg { width: 1.875rem; height: 1.875rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.ssec.on { background: rgba(255, 255, 255, 0.13); color: #fff; }
-.ssec.focus { background: #fff; color: #111; transform: scale(1.04); box-shadow: 0 1rem 2.25rem rgba(0, 0, 0, 0.45); }
-.ssec.focus i { background: rgba(0, 0, 0, 0.07); }
+.ssec.on { color: #fff; }
+.ssec.focus { color: #111; transform: scale(1.02); }
+.ssec.focus i { background: rgba(0, 0, 0, 0.08); }
+.settings.in-rows .ssec.focus { color: #fff; transform: none; }
+.settings.in-rows .ssec.focus i { background: rgba(255, 255, 255, 0.1); }
 
 .set-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .set-crumb { height: 2rem; margin: 0.75rem 0 0 1.75rem; font-size: 1.3125rem; line-height: 2rem; font-weight: 600; color: rgba(255, 255, 255, 0.5); }

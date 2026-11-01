@@ -1420,7 +1420,6 @@
     ["apps", "apps"], ["quick", "bolt"], ["about", "info"]];
   var SET = { col: "secs", sec: 0, ri: 0, keyFocus: null, sub: null, lift: null, confirm: null, dirty: false, typing: null,
     msg: "", geo: { q: "", list: null, busy: false, err: false } };
-  var REPO_URL = "github.com/Seagey/couch-tv";
   var WX_DEFAULT = { lat: -33.8688, lon: 151.2093, place: "Sydney", timezone: "Australia/Sydney" };
   var pushTimer = null;
 
@@ -1508,7 +1507,6 @@
   function sectionRows(id) {
     if (id === "updates") return updateRows();
     if (id === "language") return languageRows();
-    if (id === "location") return locationRows();
     if (id === "weather") return weatherRows();
     if (id === "look") return lookRows();
     if (id === "apps") return appsRows();
@@ -1527,135 +1525,6 @@
     }) : [];
     rows.push(info("lang-note", t("lang_note")));
     return rows;
-  }
-
-  // ---- location: Open-Meteo's place search (free, no key) ----
-  var geoTimer = null, geoTicket = 0;
-  function locationRows() {
-    var geo = SET.geo;
-    var currentPlace = WXCFG.place || t("loc_unset");
-    var isAuto = !ST.place && (!CFG.weather || !CFG.weather.lat);
-    var placeLabel = isAuto ? currentPlace + " (Deteção Automática)" : currentPlace;
-    var rows = [
-      info("loc-now", t("loc_now"), placeLabel, WXCFG.timezone && WXCFG.timezone !== "auto" ? WXCFG.timezone : ""),
-      { kind: "action", key: "loc-auto", label: "Atualizar localização", sub: "Obter cidade e fuso horário por rede", act: function () {
-        SET.msg = "A obter localização por rede...";
-        if (zone === "settings") renderSettings();
-        autoDetectLocation(true)
-          .then(function (cfg) {
-            SET.msg = "✓ Localização atualizada: " + (cfg.place || "Cidade detetada");
-            if (zone === "settings") renderSettings();
-            setTimeout(function () {
-              if (SET.msg && SET.msg.indexOf("✓") === 0) {
-                SET.msg = "";
-                if (zone === "settings") renderSettings();
-              }
-            }, 3500);
-          })
-          .catch(function (e) {
-            SET.msg = "Não foi possível obter a localização. Verifique a ligação Wi-Fi.";
-            if (zone === "settings") renderSettings();
-          });
-      } }
-    ];
-    rows.push({ kind: "input", key: "loc-search", label: t("loc_search"), value: geo.q, act: function () {
-      startTyping({ label: t("loc_type"), value: geo.q, search: true,
-        live: function (q) { findPlaces(q, false); }, submit: function (q) { findPlaces(q, true); } });
-    } });
-    if (geo.busy) rows.push(info("loc-busy", t("loc_searching")));
-    else if (geo.err) rows.push(info("loc-err", t("loc_error")));
-    else if (geo.list && !geo.list.length) rows.push(info("loc-none", t("loc_none", { q: geo.q })));
-    if (geo.list && geo.list.length) {
-      rows.push(head(t("loc_results")));
-      geo.list.forEach(function (p, i) {
-        rows.push({ kind: "choice", key: "place:" + i, label: p.name, sub: p.area,
-          checked: !!(ST.place && ST.place.lat === p.lat && ST.place.lon === p.lon), act: function () { choosePlace(p); } });
-      });
-    }
-    if (ST.place) {
-      rows.push({ kind: "action", key: "loc-reset", label: t("loc_reset"), act: function () {
-        delete ST.place;
-        WXCFG = CFG.weather || WX_DEFAULT;
-        saveSettings();
-        SET.msg = t("loc_set", { place: WXCFG.place || "" });
-        if (zone === "settings") renderSettings();
-      } });
-    }
-    return rows;
-  }
-  // In the home's language. A language with a country of its own (Italian: Italy) asks there too and
-  // lists those places first, so the small towns are not lost among bigger places abroad, while
-  // "Londra" still finds London. Either search may fail on its own.
-  function geocode(q) {
-    var L = window.I18N, lang = (L ? L.lang() : "en").slice(0, 2), home = L ? L.country() : "";
-    var url = "https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=" + lang + "&name=" + encodeURIComponent(q);
-    var get = function (u) {
-      return fetch(u).then(function (r) { if (!r.ok) throw new Error("place search " + r.status); return r.json(); })
-        .then(null, function () { return null; });
-    };
-    return Promise.all(home ? [get(url + "&countryCode=" + home), get(url)] : [get(url)]).then(function (js) {
-      if (!js.some(Boolean)) throw new Error("place search");
-      var seen = {}, out = [];
-      js.forEach(function (j) {
-        ((j && j.results) || []).forEach(function (r) {
-          if (!isFinite(r.latitude) || !isFinite(r.longitude) || seen[r.id]) return;
-          seen[r.id] = true;
-          out.push(r);
-        });
-      });
-      return out.slice(0, 10).map(function (r) {
-        // two decimals is about a kilometre: the town, never the house
-        return { name: r.name, area: placeArea(r, home),
-          lat: Math.round(r.latitude * 100) / 100, lon: Math.round(r.longitude * 100) / 100, timezone: r.timezone || "auto" };
-      });
-    });
-  }
-  // What tells places with the same name apart: the municipality it belongs to (Italy: the comune),
-  // then the province or county, then the region or state, and the country unless it is the
-  // language's own. Each one only once, and not when it is the place's own name.
-  function placeArea(r, home) {
-    var out = [];
-    [r.admin3, r.admin2, r.admin1].forEach(function (a) {
-      a = String(a || "").trim();
-      if (a && a.replace(/^Comune di /, "") !== r.name && out.indexOf(a) < 0) out.push(a);
-    });
-    if (r.country && r.country_code !== home) out.push(r.country);
-    return out.join(", ");
-  }
-  // While typing: a search half a second after the last key. OK: straight away, then onto the first place.
-  function findPlaces(q, go) {
-    clearTimeout(geoTimer);
-    q = (q || "").trim();
-    SET.geo.q = q;
-    if (q.length < 2) {
-      SET.geo = { q: q, list: null, busy: false, err: false };
-      if (zone === "settings") renderSettings();
-      return;
-    }
-    var run = function () {
-      var ticket = ++geoTicket;
-      SET.geo.busy = true; SET.geo.err = false;
-      if (zone === "settings") renderSettings();
-      geocode(q).then(function (list) {
-        if (ticket !== geoTicket) return;
-        SET.geo = { q: q, list: list, busy: false, err: false };
-        if (go && list.length && !SET.typing) { SET.col = "rows"; SET.keyFocus = "place:0"; }
-        if (zone === "settings") renderSettings();
-      }, function () {
-        if (ticket !== geoTicket) return;
-        SET.geo = { q: q, list: null, busy: false, err: true };
-        if (zone === "settings") renderSettings();
-      });
-    };
-    if (go) run(); else geoTimer = setTimeout(run, 500);
-  }
-  function choosePlace(p) {
-    ST.place = { name: p.name, lat: p.lat, lon: p.lon, timezone: p.timezone };
-    WXCFG = { lat: p.lat, lon: p.lon, place: p.name, timezone: p.timezone };
-    saveSettings();
-    SET.msg = t("loc_set", { place: p.name });
-    data.weather = null;
-    refreshWeather();
   }
 
   // ---- weather ----
@@ -2151,10 +2020,16 @@
       else SET.col = "secs";
     }
     $("set-title").textContent = t("set_title");
-    $("set-secs").innerHTML = SECS.map(function (sc, i) {
+    $("settings").classList.toggle("in-rows", SET.col === "rows");
+    $("set-secs").innerHTML = '<div class="ssec-pill" id="ssec-pill"></div>' + SECS.map(function (sc, i) {
       var cls = "ssec" + (i === SET.sec ? (SET.col === "secs" ? " focus" : " on") : "");
       return '<div class="' + cls + '"><i>' + ICONS[sc[1]] + "</i><span>" + esc(t("sec_" + sc[0])) + "</span></div>";
     }).join("");
+    var pill = $("ssec-pill");
+    if (pill) {
+      pill.style.transform = "translateY(" + (SET.sec * 5.125) + "rem)";
+      pill.style.opacity = "1";
+    }
     $("set-crumb").textContent = SET.sub ? SET.sub.crumb : "";
     $("set-head").textContent = SET.sub ? SET.sub.title() : t("sec_" + SECS[SET.sec][0]);
     var box = $("set-rows");
