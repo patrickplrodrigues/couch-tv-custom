@@ -981,6 +981,10 @@
     lang_note: "O comando pelo telemóvel tem a sua própria definição de idioma.",
 
     loc_now: "Localização atual",
+    loc_update: "Atualizar localização",
+    loc_update_sub: "Obter cidade e fuso horário por rede",
+    loc_auto_detected: "Deteção automática",
+    loc_updated_success: "Localização atualizada com sucesso.",
     loc_unset: "Não definido",
     loc_search: "Pesquisar cidade",
     loc_type: "Escreva o nome da cidade e prima OK",

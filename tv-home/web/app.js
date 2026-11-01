@@ -1539,12 +1539,13 @@
 
   // ---- weather ----
     function weatherRows() {
-    var placeLabel = (WXCFG.place || "Lisboa") + " (Deteção Automática)";
+    var placeLabel = (WXCFG.place || "") + " (" + t("loc_auto_detected") + ")";
     return [
-      info("loc-now", t("loc_now") || "Localização atual", placeLabel, WXCFG.timezone || ""),
-      { kind: "action", key: "loc-auto", label: "Atualizar localização", sub: "Obter cidade e fuso horário por rede", act: function () {
+      info("loc-now", t("loc_now"), placeLabel, WXCFG.timezone || ""),
+      { kind: "action", key: "loc-auto", label: t("loc_update"), sub: t("loc_update_sub"), act: function () {
         autoDetectLocation();
-        SET.msg = "Localização atualizada com sucesso.";
+        SET.msg = t("loc_updated_success");
+        SET.msgOk = true;
         if (zone === "settings") renderSettings();
       } },
       { kind: "toggle", key: "wx-show", label: t("wx_show"), value: WX_SHOW ? t("on") : t("off"), act: function () {
@@ -2046,12 +2047,10 @@
     box.innerHTML = rows.map(rowHTML).join("");
     var msgEl = $("set-msg");
     msgEl.textContent = SET.msg || "";
-    if (SET.msg && (SET.msg.indexOf("✓") === 0 || SET.msg.indexOf("sucesso") >= 0)) {
-      msgEl.style.color = "#30d158";
-    } else if (SET.msg && (SET.msg.indexOf("Não") === 0 || SET.msg.indexOf("Erro") === 0)) {
-      msgEl.style.color = "#ff453a";
-    } else {
-      msgEl.style.color = "#8fd3ff";
+    if (SET.msg) {
+      if (SET.msgOk || SET.msg.indexOf("✓") === 0) msgEl.style.color = "#30d158";
+      else if (SET.msgErr) msgEl.style.color = "#ff453a";
+      else msgEl.style.color = "#8fd3ff";
     }
     var cur = rows[SET.ri];
     $("set-hint").textContent = SET.typing ? t("hint_typing") : SET.lift ? t("hint_lift") : SET.col === "secs" ? t("hint_secs") :
@@ -2357,7 +2356,7 @@
       data.screens = cached.screens || [];
       data.order = cached.order || null;
     } else if (window.MOCK_SHOWS) {
-      if (!who) who = PEOPLE[0] ? PEOPLE[0].id : "alex";
+      if (!who) who = (PEOPLE[0] && PEOPLE[0].id) || "default";
       data.showsBy[who] = window.MOCK_SHOWS.slice();
     }
     setPeople(PEOPLE);   // the cache may predate someone new
