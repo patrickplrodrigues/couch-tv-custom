@@ -64,7 +64,7 @@
   // The same tools on other makers' TVs, by name.
   var TUCKED_NAMES = /^(screen ?shar|live ?tv|usb|media ?cent|browser|device assistant)/i;
   // The Play Store, under the name most people know it by (in the chosen language).
-  var RENAME = { "com.android.vending": "app_store" };
+  var RENAME = {};
   // Never shown: home screens, store and system clutter, and Moonlight (a screen tile opens it).
   // A maker's own clutter (help apps, file browsers) is listed per house in config.json,
   // home.hide_packages, and added to this list in readConfig().
@@ -76,7 +76,7 @@
   var DOCK_APPS = 11;   // Night: apps in the dock before Settings and More apps (home.dock_size)
   var SETTINGS_PKG = "com.android.tv.settings";
   // The Play Store: always the first tile of More apps, never in the dock's order.
-  var STORE_PKG = "com.android.vending";
+  // STORE_PKG removed: Google Play Store is a standard native app
   var HOLD_MS = 600;    // how long OK is held to pick something up
 
   var ICONS = {
@@ -908,7 +908,7 @@
   // everything, the App Store first). The order and the More apps line come from Arrange apps on the
   // phone, or from moving apps with the TV remote (hold OK), once one is saved.
   function arrangeItems() {
-    var rest = shownApps().filter(function (a) { return a.package !== SETTINGS_PKG && a.package !== STORE_PKG; });
+    var rest = shownApps().filter(function (a) { return a.package !== SETTINGS_PKG; });
     var screens = [];
     var items = rest.filter(function (a) { return !tucked(a); }).concat(screens, rest.filter(tucked));
     var line = Math.min(DOCK_APPS, rest.filter(function (a) { return !tucked(a); }).length);
@@ -929,10 +929,8 @@
   }
 
   function dockList() {
-    var store = data.apps.filter(function (a) { return a.package === STORE_PKG; })[0];
     var arr = arrangeItems();
     var list = expanded ? arr.items.slice() : arr.items.slice(0, arr.line);
-    if (expanded && store) list.unshift({ kind: "app", store: true, name: t("app_store"), package: STORE_PKG, id: store.id });
     list = list.concat(toolItems());
     if (!expanded) list.push(moreItem());
     return list;
@@ -986,12 +984,11 @@
     clearTimeout(hintTimer);
     hintFlash = text;
     renderHint();
-    hintTimer = setTimeout(function () { hintFlash = ""; renderHint(); }, 4000);
+    hintTimer = setTimeout(function () { hintFlash = ""; renderHint(); }, 2000);
   }
   function holdApp() {
     var a = gridItems[g];
-    if (!a || a.kind === "more") return false;
-    if (a.store || a.kind === "gear" || a.kind === "smart") { flash(t("stays_put", { name: a.name })); return true; }
+    if (!a || a.kind === "more" || a.kind === "gear" || a.kind === "smart") return false;
     var arr = arrangeItems();
     var idx = arr.items.map(function (it) { return it.package; }).indexOf(a.package);
     if (idx < 0) return false;
@@ -1002,21 +999,20 @@
       renderGrid(); paintFocus();
       return true;
     }
-    if (idx < arr.line) { flash(t("already_home", { name: a.name })); return true; }
+    if (idx < arr.line) { flash(t("already_home")); return true; }
     // More apps: add it to the end of the dock; a full dock sends its last app behind More apps
-    var o = materialise() && data.order, msg = t("now_home", { name: a.name });
+    var o = materialise() && data.order;
     o.packages.splice(idx, 1);
     if (o.line < DOCK_APPS) { o.packages.splice(o.line, 0, a.package); o.line += 1; }
     else {
       o.packages.splice(o.line - 1, 0, a.package);
-      msg += " " + t("moved_more", { name: nameOf(o.packages[o.line]) });
     }
     persistOrder();
     expanded = false;
     renderGrid();
     g = o.packages.indexOf(a.package);
     paintFocus();
-    flash(msg);
+    flash(t("now_home", { name: a.name }));
     return true;
   }
   function moveLift(dx, dy) {
@@ -1033,7 +1029,7 @@
       persistOrder();
       renderGrid();
       g = Math.min(i, gridEls.length - 1);
-      flash(t("moved_more", { name: name }));
+      flash(t("moved_more"));
     }
     renderGrid();
     paintFocus();
@@ -1050,7 +1046,7 @@
   // otherwise first behind More apps, with a New dot until opened once.
   function detectNew() {
     if (!data.apps.length) return;
-    var pk = data.apps.filter(function (a) { return a.package !== SETTINGS_PKG && a.package !== STORE_PKG; })
+    var pk = data.apps.filter(function (a) { return a.package !== SETTINGS_PKG; })
       .map(function (a) { return a.package; });
     var seen = kept("tvhome.apps.seen");
     if (!seen) { keep("tvhome.apps.seen", pk); return; }
@@ -1086,8 +1082,7 @@
     else if (it.kind === "gear") face = '<div class="face tool">' + ICONS.gear + "</div>";
     else if (it.kind === "smart") face = '<div class="face tool">' + window.smartHome.icon + "</div>";
     else if (iconUrl(it.package)) face = '<div class="face"><img src="' + esc(iconUrl(it.package)) + '" alt="" decoding="async" onerror="this.parentNode.className=\'face word\';this.parentNode.textContent=this.getAttribute(\'data-name\')" data-name="' + esc(it.name) + '"></div>';
-    else if (it.store) face = '<div class="face tool">' + ICONS.store + "</div>";
-    else face = '<div class="face word">' + esc(it.name) + "</div>";
+        else face = '<div class="face word">' + esc(it.name) + "</div>";
     var cls = "tile app dock-ic" + (lift && it.package === lift.pkg ? " lifted" : "");
     return '<div class="' + cls + '">' + face + dotHTML(it) + '<div class="label">' + esc(it.name) + "</div></div>";
   }
@@ -2249,7 +2244,7 @@
 
   // the native side calls these
   // Home on the remote also re-reads the lists, so an order arranged on the phone shows straight away
-  window.tv = { back: goHome, home: function () { if (zone === "settings") closeSettings(); else goHome(); refresh(); },
+  window.tv = { testHold: function(i) { g = i; return holdApp(); }, back: goHome, home: function () { if (zone === "settings") closeSettings(); else goHome(); refresh(); },
     resume: function () { okReset(); refresh(); if (!OFFLINE) refreshQuick(); refreshWeather(); },
     // the launcher's file picker has copied the chosen photos into its own storage (Home settings)
     photosAdded: function (names) { photosAdded(names); },

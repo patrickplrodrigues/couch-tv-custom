@@ -94,7 +94,7 @@
     ["au.com.foxtel.atv", "Foxtel", "#1b1b1b"], ["com.wbd.stream", "HBO Max", "#1c1c6b"],
     ["com.spotify.tv.android", "Spotify", "#121212"], ["com.google.android.youtube.tvmusic", "YouTube Music", "#141414"],
     ["tv.twitch.android.app", "Twitch", "#4b2a8c"], ["com.mediatek.wwtv.tvcenter", "Live TV", "#2a2a30"],
-    ["com.android.vending", "App Store", "#2a2a30"], ["com.android.tv.settings", "Settings", "#2a2a30"]
+    ["com.android.vending", "Google Play Store", "#2a2a30"], ["com.android.tv.settings", "Settings", "#2a2a30"]
   ];
   var fresh = ["com.plexapp.android", "Plex", "#1f1f1f"];
   if (arg("newapp")) {
