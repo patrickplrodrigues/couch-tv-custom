@@ -48,7 +48,9 @@
   if (arg("scenes")) cfg.home.scenes = arg("scenes").split(",");
   if (arg("secs")) cfg.home.scene_seconds = parseInt(arg("secs"), 10);
   if (arg("myscenes")) try { cfg.home.my_scenes = JSON.parse(arg("myscenes")); } catch (e) {}
-  window.COUCH_CONFIG = cfg;
+  var prevHome = (window.COUCH_CONFIG && window.COUCH_CONFIG.home) || {};
+  cfg.home = Object.assign({}, prevHome, cfg.home);
+  window.COUCH_CONFIG = Object.assign({}, window.COUCH_CONFIG || {}, cfg);
 
   // ---------- the launcher's updater (Updater.kt), for ?update= ----------
   // Downloads in about three seconds, shows the installer's question for three more, then reports
