@@ -2267,14 +2267,23 @@
     showPhoto();
     photoTimer = setInterval(nextPhoto, PHOTO_MS);
     var cached = load();
-    if (cached) { data.showsBy = cached.showsBy || data.showsBy; data.screens = cached.screens || []; data.order = cached.order || null; }
+    if (cached) {
+      data.showsBy = cached.showsBy || data.showsBy;
+      data.screens = cached.screens || [];
+      data.order = cached.order || null;
+    } else if (window.MOCK_SHOWS) {
+      if (!who) who = PEOPLE[0] ? PEOPLE[0].id : "alex";
+      data.showsBy[who] = window.MOCK_SHOWS.slice();
+    }
     setPeople(PEOPLE);   // the cache may predate someone new
     if (OFFLINE) {   // no bridge: an order made with this TV's remote wins
       var lo = kept("tvhome.order.tv");
       if (lo && lo.packages) data.order = { saved: true, line: lo.line, packages: lo.packages };
     }
     if (TV) data.apps = sortApps(nativeApps() || []);
-    if (cached || TV) { render(); mark("home-painted-from-cache"); }
+    else if (window.MOCK_APPS) data.apps = sortApps(window.MOCK_APPS.slice());
+    render();
+    mark("home-painted-initial");
     renderQuick();
     if (!OFFLINE) refreshQuick();
     // once the home is up: the one-time "tell you about new versions?" question
@@ -2282,12 +2291,5 @@
     if (/[?&]settings=1/.test(Q)) setTimeout(openSettings, 300);
   }
 
-  if (MOCK || PREVIEW) {
-    var sc = document.createElement("script");
-    sc.src = "mock.js";
-    sc.onload = start;
-    document.head.appendChild(sc);
-  } else {
-    start();
-  }
+  start();
 })();

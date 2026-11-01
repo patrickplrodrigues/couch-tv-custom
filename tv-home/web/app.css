@@ -127,7 +127,7 @@ body {
 .shelf-head .status { margin-left: auto; padding-right: var(--safe-x); }
 
 .shelf { position: absolute; left: var(--safe-x); right: 0; top: 19.25rem; }
-.shelf.empty { display: none; }
+.shelf.empty, #shelf-section.empty { display: none !important; }
 .shelf-head { padding-right: var(--safe-x); }
 .shelf-track { display: flex; gap: var(--gap); transition: transform 280ms var(--ease); }
 .shelf-empty {

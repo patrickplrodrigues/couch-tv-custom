@@ -108,6 +108,7 @@
   window.MOCK_ICON = function (pkg) {
     return LOGOS.indexOf(pkg) >= 0 ? "../../remote/src/app-logos/" + pkg + ".png" : null;
   };
+  window.MOCK_SHOWS = shows;
   window.MOCK_APPS = apps.map(function (a) { return { kind: "app", name: a[1], package: a[0], colour: a[2] }; });
 
   // ---------- a pretend Home Assistant (smart home, smarthome.js) ----------
