@@ -2120,6 +2120,88 @@
   });
   window.addEventListener("blur", okReset);
 
+  // Modern pointer & mouse interaction support
+  document.addEventListener("click", function (e) {
+    if (isTyping()) return;
+    // 1. Quick buttons
+    var qb = e.target.closest(".qbtn");
+    if (qb) {
+      var nq = quickVisible();
+      var id = qb.id.replace("q-", "");
+      var qi_found = nq.indexOf(id);
+      if (qi_found >= 0) {
+        zone = "quick";
+        qi = qi_found;
+        activate();
+        paintFocus();
+        return;
+      }
+    }
+    // 2. Sleep menu item
+    var sopt = e.target.closest(".sopt");
+    if (sopt && zone === "menu") {
+      var opts = Array.prototype.slice.call($("sleep-menu").children);
+      var oi = opts.indexOf(sopt);
+      if (oi >= 0) { menuI = oi; activate(); return; }
+    }
+    // 3. Gear popup menu item
+    var grow = e.target.closest(".grow");
+    if (grow && zone === "gear") {
+      var grows = Array.prototype.slice.call($("gear-pop").children);
+      var gi_click = grows.indexOf(grow);
+      if (gi_click >= 0) { gi = gi_click; activate(); return; }
+    }
+    // 4. Shelf card
+    var card = e.target.closest("#shelf .tile");
+    if (card) {
+      var ci = shelfEls.indexOf(card);
+      if (ci >= 0) {
+        zone = "shelf";
+        s = ci;
+        activate();
+        paintFocus();
+        return;
+      }
+    }
+    // 5. Grid app tile
+    var tile = e.target.closest("#grid .tile");
+    if (tile) {
+      var ti = gridEls.indexOf(tile);
+      if (ti >= 0) {
+        zone = "grid";
+        g = ti;
+        activate();
+        paintFocus();
+        return;
+      }
+    }
+    // 6. Settings section (sidebar)
+    var sec = e.target.closest(".ssec");
+    if (sec && zone === "settings") {
+      var secs = Array.prototype.slice.call($("set-secs").querySelectorAll(".ssec"));
+      var si = secs.indexOf(sec);
+      if (si >= 0) {
+        SET.sec = si;
+        SET.col = "secs";
+        renderSettings();
+        return;
+      }
+    }
+    // 7. Settings row
+    var row = e.target.closest(".srow");
+    if (row && zone === "settings") {
+      var rows = Array.prototype.slice.call($("set-rows").querySelectorAll(".srow"));
+      var ri_click = rows.indexOf(row);
+      if (ri_click >= 0) {
+        SET.ri = ri_click;
+        SET.col = "rows";
+        activate();
+        renderSettings();
+        return;
+      }
+    }
+  });
+
   // ---------------- data ----------------
   function nativeApps() {
     var list;
