@@ -176,7 +176,6 @@
     THEME = "night"; NIGHT = true;
     document.documentElement.classList.toggle("theme-night", NIGHT);
     applyTint(ST.tint || "midnight");
-    resetIdle();
     GRID_COLS = NIGHT ? 12 : 8;
     DOCK_APPS = Math.max(1, Math.min(11, parseInt(HOME.dock_size, 10) || 11));
     if (smartOn()) DOCK_APPS = Math.min(DOCK_APPS, 10);   // the Smart home tile takes one place in the dock
@@ -253,6 +252,7 @@
 
   function iconUrl(pkg) {
     if (!pkg) return null;
+    if (pkg === "com.android.vending") return "app-logos/com.android.vending.png";
     if (TV) return TV.iconUrl ? TV.iconUrl(pkg) : "http://tvos.invalid/icon/" + pkg;   // Samsung: samsung/app/tizen.js
     return window.MOCK_ICON ? window.MOCK_ICON(pkg) : null;
   }
@@ -1612,22 +1612,6 @@
     saveSettings();
   }
 
-  // 3 minutes OLED idle protection
-  var IDLE_MS = 180000;
-  var idleTimer = null;
-  function resetIdle() {
-    clearTimeout(idleTimer);
-    if (document.documentElement.classList.contains("idle-dimmed")) {
-      document.documentElement.classList.remove("idle-dimmed");
-    }
-    if (zone !== "settings") {
-      idleTimer = setTimeout(function () {
-        document.documentElement.classList.add("idle-dimmed");
-      }, IDLE_MS);
-    }
-  }
-  window.addEventListener("pointerdown", resetIdle, { passive: true });
-  window.addEventListener("mousemove", resetIdle, { passive: true });
   // ---- look & canvas style ----
   function lookRows() {
     return [
@@ -2103,7 +2087,6 @@
   var okDown = false, okHeld = false, okTimer = null;
   function okReset() { okDown = false; okHeld = false; clearTimeout(okTimer); }
   document.addEventListener("keydown", function (e) {
-    resetIdle();
     if (typingKey(e)) return;   // typing a place or a name: the keys belong to the text box
     if (isOk(e)) {
       e.preventDefault();
