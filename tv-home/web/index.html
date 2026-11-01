@@ -11,6 +11,10 @@
 <!-- Night look only: five scenes that take turns (photo, glass clock, the cut-out in front), built by app.js -->
 <div class="scenes" id="scenes" aria-hidden="true"></div>
 <div class="scrim" aria-hidden="true"></div>
+<div class="bg" id="bg" aria-hidden="true" style="display:none !important;"></div>
+<div class="hero" id="hero" aria-hidden="true" style="display:none !important;"><h2 id="hero-title"></h2><p id="hero-sub"></p></div>
+<span id="place" style="display:none !important;"></span>
+<span id="time" style="display:none !important;"></span>
 
 <header class="top">
   <div class="top-left">
@@ -36,6 +40,7 @@
   <section class="shelf" id="shelf-section" aria-labelledby="shelf-title">
     <header class="shelf-head">
       <h2 id="shelf-title">Continuar a ver</h2>
+      <p class="status" id="status" style="display:none !important;"></p>
     </header>
     <div class="shelf-track" id="shelf"></div>
   </section>

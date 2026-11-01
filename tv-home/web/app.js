@@ -6,7 +6,7 @@
 
   var TV = window.TVOS || null;
   var Q = location.search;
-  var MOCK = /[?&]mock\b/.test(Q);
+  var MOCK = /[?&]mock\b/.test(Q) || (!TV && !API);
   var PREVIEW = /[?&]preview\b/.test(Q);
   var API = decodeURIComponent((Q.match(/[?&]api=([^&]+)/) || [])[1] || "");
   // which TV this page is on (the launcher adds ?tv=<id> on any TV that is not the default); none = living room
@@ -157,7 +157,7 @@
     HOME = CFG.home || {};
     ST = loadSettings();
     // the language: Home settings, then config.json, then the TV's own language if the home speaks it
-    if (window.I18N) window.I18N.set(ST.lang || HOME.language || window.I18N.device());
+    if (window.I18N) window.I18N.set(ST.lang || HOME.language || "pt");
     if (CFG.weather && CFG.weather.lat) WXCFG = CFG.weather;
     var pl = ST.place;
     if (pl && isFinite(pl.lat) && isFinite(pl.lon)) {
@@ -244,8 +244,9 @@
 
   function status(text, sticky) {
     clearTimeout(statusTimer);
-    $("status").textContent = text || "";
-    if (text && !sticky) statusTimer = setTimeout(function () { status(data.bridge === false && !ALONE ? t("computer_quiet") : "", true); }, 6000);
+    var el = $("status");
+    if (el) el.textContent = text || "";
+    if (text && !sticky && el) statusTimer = setTimeout(function () { status(data.bridge === false && !ALONE ? t("computer_quiet") : "", true); }, 6000);
   }
 
   function iconUrl(pkg) {
@@ -282,6 +283,7 @@
     pre.onload = function () {
       if (ticket !== bgTicket) return;
       var box = $("bg");
+      if (!box) return;
       while (box.children.length < 2) { var im = document.createElement("img"); im.alt = ""; box.appendChild(im); }
       var next = box.children[bgLayer = 1 - bgLayer], prev = box.children[1 - bgLayer];
       next.src = url;
@@ -570,6 +572,7 @@
 
   function hero(it) {
     var el = $("hero");
+    if (!el) return;
     if (!it) { el.classList.remove("on"); return; }
     var _ht = $("hero-title"); if (_ht) _ht.textContent = it.title;
     var _hs = $("hero-sub"); if (_hs) _hs.textContent = subtitle(it);
@@ -751,8 +754,8 @@
           WXCFG = { lat: data.latitude, lon: data.longitude, place: data.city, timezone: tz };
           ST.auto_place = WXCFG;
           saveSettings();
-          fetchWeather();
-          renderDate();
+          refreshWeather();
+          clock();
           return WXCFG;
         }
         throw new Error((data && data.message) || "Erro na deteção");
@@ -1345,10 +1348,8 @@
         return;
       }
       api("POST", "/api/continue/open", { id: it.id, who: NOBODY ? "both" : who }, 60000)
-        .then(function (res) { if (res && res.note) status(res.note); })
-        .catch(function (e) {
+        .catch(function () {
           if (TV && it.app && TV.launch(it.app.package)) return;
-          status(e.message);
         });
       return;
     }
@@ -1364,7 +1365,7 @@
     }
     opened(a.package);
     if (TV && TV.launch(a.package)) return;
-    api("POST", "/api/launch", { app: a.id || a.package }).catch(function (e) { status(e.message); });
+    api("POST", "/api/launch", { app: a.id || a.package }).catch(function () {});
   }
 
   // ---------------- Smart home: the rooms and scenes screen (smarthome.js) ----------------
@@ -2187,7 +2188,7 @@
         PEOPLE.forEach(function (p) { data.showsBy[p.id] = wn; });
       }
       detectNew();
-      status(ALONE ? "" : t("computer_off"), true);
+      // no status banner
       render();
       return Promise.resolve();
     }
@@ -2223,7 +2224,7 @@
         }
         reportApps();
         detectNew();
-        status(data.bridge ? "" : t("computer_quiet"), true);
+        // no status banner
         if (data.bridge) save();
         render();
         clearTimeout(retryTimer);
