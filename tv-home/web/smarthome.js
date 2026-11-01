@@ -217,7 +217,12 @@
         S.rooms.map(roomHTML).join("") + "</div></div>";
     }
     if (i.scenes.length) html += '<h2 class="sh-head">' + esc(t("sh_scenes")) + '</h2><div class="sh-scenes">' + i.scenes.map(sceneHTML).join("") + "</div>";
-    html += '<p class="sh-msg" id="sh-msg" aria-live="polite">' + esc(S.msg) + '</p><p class="sh-hint">' + esc(t("sh_hint")) + "</p>";
+    var shHint = [
+      '<div class="tv-hint-item"><kbd class="tv-keycap">▲▼</kbd><span>' + esc(t("hint_act_nav")) + '</span></div>',
+      '<div class="tv-hint-item"><kbd class="tv-keycap">OK</kbd><span>' + esc(t("hint_act_change")) + '</span></div>',
+      '<div class="tv-hint-item"><kbd class="tv-keycap">⟵</kbd><span>' + esc(t("hint_act_back")) + '</span></div>'
+    ].join('<span class="tv-hint-sep">•</span>');
+    html += '<p class="sh-msg" id="sh-msg" aria-live="polite">' + esc(S.msg) + '</p><div class="sh-hint">' + shHint + '</div>';
     el.innerHTML = html;
   }
 

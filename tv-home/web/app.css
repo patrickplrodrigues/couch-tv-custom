@@ -504,7 +504,18 @@ body {
 .pmark svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .prow.focus { background: #fff; color: #111; transform: scale(1.04); }
 .prow.lifted { transform: scale(1.07) translateX(0.5rem); box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.4); animation: wiggle 0.32s ease-in-out infinite alternate; }
-.phint { margin: 0.625rem 0.75rem 0.25rem; font-size: 1.1875rem; line-height: 1.5rem; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
+.phint, .sh-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 1rem;
+}
 
 /* ================= moving apps with the TV remote, and new apps ================= */
 @keyframes wiggle { from { rotate: -2deg; } to { rotate: 2deg; } }

@@ -794,11 +794,22 @@
   function renderPop() {
     var el = $("people-pop");
     if (!el.classList.contains("on")) return;
+    var hintItem = function (k, l) {
+      return '<div class="tv-hint-item"><kbd class="tv-keycap">' + esc(k) + '</kbd><span>' + esc(l) + '</span></div>';
+    };
+    var hint = plift ? [
+      hintItem("▲▼", t("hint_act_move")),
+      hintItem("OK", t("hint_act_drop"))
+    ].join('<span class="tv-hint-sep">•</span>') : [
+      hintItem("OK", t("hint_act_choose")),
+      hintItem(t("key_hold_ok"), t("hint_act_reorder")),
+      hintItem("⟵", t("hint_act_close"))
+    ].join('<span class="tv-hint-sep">•</span>');
     el.innerHTML = '<div class="plist">' + PEOPLE.map(function (p, i) {
       var cls = "prow" + (i === pmi ? " focus" : "") + (plift && i === pmi ? " lifted" : "") + (p.id === who ? " on" : "");
       var tail = plift && i === pmi ? '<i class="pmark">' + ICONS.updown + "</i>" : p.id === who ? '<i class="pmark">' + ICONS.check + "</i>" : "";
       return '<div class="' + cls + '">' + avatarHTML(p) + "<b>" + esc(p.name) + "</b>" + tail + "</div>";
-    }).join("") + '</div><p class="phint">' + (plift ? t("people_lift_hint") : t("people_hold_hint")) + "</p>";
+    }).join("") + '</div><div class="phint">' + hint + "</div>";
   }
   function openPop() {
     zone = "pmenu"; pmi = whoIndex(); plift = false;
