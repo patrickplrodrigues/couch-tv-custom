@@ -759,7 +759,8 @@
           return WXCFG;
         }
         throw new Error((data && data.message) || "Erro na deteção");
-      });
+      })
+      .catch(function () { return WXCFG; });
   }
 
   // ---------------- Keep watching ----------------
@@ -2259,7 +2260,7 @@
       showScene(Math.max(0, SCENES.map(function (s) { return s.own ? "own" : s.id; }).indexOf(first)));
       if (SCENES.length > 1) setInterval(nextScene, SCENE_MS);
       // the clock font must be in before the glass is measured
-      if (document.fonts) document.fonts.load("300 10px Antonio").then(function () { glassShown = ""; clock(); });
+      if (document.fonts) document.fonts.load("300 10px Antonio").then(function () { glassShown = ""; clock(); }).catch(function () {});
       refreshWeather();
       setInterval(refreshWeather, WX_EVERY * 60000);
     }
