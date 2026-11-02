@@ -1094,6 +1094,26 @@
     renderGrid();
   }
 
+  
+  function bannerTileHTML(it) {
+    var face;
+    if (it.kind === "screen") face = '<div class="face tool banner-tool">' + ICONS.screen + '<span>' + esc(it.name) + '</span></div>';
+    else if (it.kind === "more") face = '<div class="face tool banner-tool">' + ICONS.more + '<span>' + esc(it.name) + '</span></div>';
+    else if (it.kind === "gear") face = '<div class="face tool banner-tool">' + ICONS.gear + '<span>' + esc(it.name) + '</span></div>';
+    else if (it.kind === "smart") face = '<div class="face tool banner-tool">' + window.smartHome.icon + '<span>' + esc(it.name) + '</span></div>';
+    else if (it.package === "com.android.vending") {
+      face = '<div class="face banner-face play-store-banner"><img src="' + esc(iconUrl(it.package)) + '" alt="" class="play-logo"><span>Google Play Store</span></div>';
+    } else if (it.banner) {
+      face = '<div class="face banner-face"><img src="' + esc(it.banner) + '" alt="' + esc(it.name) + '" decoding="async" onerror="this.onerror=null;this.src=\'' + esc(iconUrl(it.package) || '') + '\';this.className=\'fallback-icon\';"></div>';
+    } else if (iconUrl(it.package)) {
+      face = '<div class="face icon banner-face" style="background:' + esc(it.colour || "#181e28") + '"><img src="' + esc(iconUrl(it.package)) + '" alt="" class="fallback-icon"><span>' + esc(it.name) + '</span></div>';
+    } else {
+      face = '<div class="face word banner-face" style="background:' + esc(it.colour || "#181e28") + '">' + esc(it.name) + '</div>';
+    }
+    var cls = "tile app banner-card" + (lift && it.package === lift.pkg ? " lifted" : "");
+    return '<div class="' + cls + '">' + face + dotHTML(it) + '</div>';
+  }
+
   function dockHTML(it) {
     var face;
     if (it.kind === "screen") face = '<div class="face tool">' + ICONS.screen + "</div>";
@@ -1107,7 +1127,10 @@
   }
 
   function appHTML(it) {
-    if (NIGHT) return dockHTML(it);
+    if (NIGHT) {
+      if (expanded) return bannerTileHTML(it);
+      return dockHTML(it);
+    }
     var face;
     if (it.kind === "screen") face = '<div class="face tool">' + ICONS.screen + "</div>";
     else if (it.kind === "more") face = '<div class="face tool">' + ICONS.more + "</div>";
@@ -1130,9 +1153,13 @@
     document.documentElement.classList.toggle("lifting", !!lift);
     gridItems = gridList();
     if (NIGHT) {
-      // the dock is as wide as what is in it; More apps uses all twelve columns
-      GRID_COLS = expanded ? 12 : Math.max(1, Math.min(12, gridItems.length));
-      $("grid").style.gridTemplateColumns = "repeat(" + GRID_COLS + ", 7rem)";
+      if (expanded) {
+        GRID_COLS = 5;
+        $("grid").style.gridTemplateColumns = "repeat(5, 1fr)";
+      } else {
+        GRID_COLS = Math.max(1, Math.min(12, gridItems.length));
+        $("grid").style.gridTemplateColumns = "repeat(" + GRID_COLS + ", 7rem)";
+      }
     }
     $("grid").innerHTML = gridItems.map(appHTML).join("");
     gridEls = Array.prototype.slice.call($("grid").children);
@@ -1194,7 +1221,12 @@
     } else {
       zone = "grid";
       g = Math.max(0, Math.min(g, gridEls.length - 1));
-      if (gridEls[g]) gridEls[g].classList.add("focus");
+      if (gridEls[g]) {
+        gridEls[g].classList.add("focus");
+        if (expanded && gridEls[g].scrollIntoView) {
+          gridEls[g].scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      }
       hero(null);
       var _p = $("place"); if (_p) _p.style.visibility = "";
       showPhoto();
@@ -2064,6 +2096,13 @@
   var okDown = false, okHeld = false, okTimer = null;
   function okReset() { okDown = false; okHeld = false; clearTimeout(okTimer); }
   document.addEventListener("keydown", function (e) {
+    if (typingKey(e)) return;
+    if (e.key === "AllApps" || e.key === "Apps" || e.keyCode === 284 || e.keyCode === 187 || e.keyCode === 278 || e.key === "AppSwitch") {
+      e.preventDefault();
+      if (zone === "settings") closeSettings();
+      expanded = true; zone = "grid"; g = 0; renderGrid(); paintFocus();
+      return;
+    }
     if (typingKey(e)) return;   // typing a place or a name: the keys belong to the text box
     if (isOk(e)) {
       e.preventDefault();
@@ -2289,7 +2328,8 @@
 
   // the native side calls these
   // Home on the remote also re-reads the lists, so an order arranged on the phone shows straight away
-  window.tv = { testHold: function(i) { g = i; return holdApp(); }, testDrop: function() { dropLift(); }, testExpand: function() { expanded = true; renderGrid(); paintFocus(); }, back: goHome, home: function () { if (zone === "settings") closeSettings(); else goHome(); refresh(); },
+  window.tv = { testHold: function(i) { g = i; return holdApp(); }, testDrop: function() { dropLift(); }, testExpand: function() { expanded = true; renderGrid(); paintFocus(); },
+    openApps: function() { if (zone === "settings") closeSettings(); expanded = true; zone = "grid"; g = 0; renderGrid(); paintFocus(); }, back: goHome, home: function () { if (zone === "settings") closeSettings(); else goHome(); refresh(); },
     resume: function () { okReset(); refresh(); if (!OFFLINE) refreshQuick(); refreshWeather(); },
     // the launcher's file picker has copied the chosen photos into its own storage (Home settings)
     photosAdded: function (names) { photosAdded(names); },
