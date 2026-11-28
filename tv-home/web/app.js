@@ -127,7 +127,7 @@
   try { who = localStorage.getItem("tvhome.who"); } catch (e) {}
   var zone = "grid", s = 0, g = 0;   // focus: zone, shelf index, grid index
   var shelfEls = [], gridEls = [], gridItems = [];
-  var touched = false, expanded = false;
+  var touched = false, expanded = /[?&]expanded\b/.test(Q);
   var retryTimer = null, retryMs = 2500, statusTimer = null;
   var pmi = 0, plift = false;        // the people list: focused row, and whether that row is picked up
   var lift = null;                   // the dock app picked up to move: {pkg}
@@ -1104,11 +1104,11 @@
     else if (it.package === "com.android.vending") {
       face = '<div class="face banner-face play-store-banner"><img src="' + esc(iconUrl(it.package)) + '" alt="" class="play-logo"><span>Google Play Store</span></div>';
     } else if (it.banner) {
-      face = '<div class="face banner-face"><img src="' + esc(it.banner) + '" alt="' + esc(it.name) + '" decoding="async" onerror="this.onerror=null;this.src=\'' + esc(iconUrl(it.package) || '') + '\';this.className=\'fallback-icon\';"></div>';
+      face = '<div class="face banner-face"><img src="' + esc(it.banner) + '" alt="' + esc(it.name) + '" decoding="async" onerror="this.onerror=null;this.src=\'' + esc(iconUrl(it.package) || '') + '\';this.className=\'banner-glass-icon\';"></div>';
     } else if (iconUrl(it.package)) {
-      face = '<div class="face icon banner-face" style="background:' + esc(it.colour || "#181e28") + '"><img src="' + esc(iconUrl(it.package)) + '" alt="" class="fallback-icon"><span>' + esc(it.name) + '</span></div>';
+      face = '<div class="face banner-face banner-glass"><img src="' + esc(iconUrl(it.package)) + '" alt="" class="banner-glass-icon"><span class="banner-glass-title">' + esc(it.name) + '</span></div>';
     } else {
-      face = '<div class="face word banner-face" style="background:' + esc(it.colour || "#181e28") + '">' + esc(it.name) + '</div>';
+      face = '<div class="face banner-face banner-glass"><span class="banner-glass-title">' + esc(it.name) + '</span></div>';
     }
     var cls = "tile app banner-card" + (lift && it.package === lift.pkg ? " lifted" : "");
     return '<div class="' + cls + '">' + face + dotHTML(it) + '</div>';
@@ -1224,7 +1224,7 @@
       if (gridEls[g]) {
         gridEls[g].classList.add("focus");
         if (expanded && gridEls[g].scrollIntoView) {
-          gridEls[g].scrollIntoView({ block: "nearest", behavior: "smooth" });
+          gridEls[g].scrollIntoView({ block: "center", behavior: "smooth" });
         }
       }
       hero(null);
@@ -1399,7 +1399,18 @@
     }
     var a = gridItems[g], el = gridEls[g];
     if (!a) return;
-    if (a.kind === "more") { expanded = true; renderGrid(); paintFocus(); return; }
+    if (a.kind === "more") {
+      expanded = true;
+      g = 0;
+      renderGrid();
+      var homeEl = document.querySelector(".home");
+      if (homeEl) homeEl.scrollTop = 0;
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      paintFocus();
+      return;
+    }
     if (a.kind === "gear") { openGear(); return; }
     if (a.kind === "smart") { openSmart(); return; }
 
@@ -2096,8 +2107,9 @@
   var okDown = false, okHeld = false, okTimer = null;
   function okReset() { okDown = false; okHeld = false; clearTimeout(okTimer); }
   document.addEventListener("keydown", function (e) {
+    console.log("COUCH_KEY: keyCode=" + e.keyCode + " key=" + e.key);
     if (typingKey(e)) return;
-    if (e.key === "AllApps" || e.key === "Apps" || e.keyCode === 284 || e.keyCode === 187 || e.keyCode === 278 || e.key === "AppSwitch") {
+    if (e.key === "AllApps" || e.key === "Apps" || e.keyCode === 284 || e.keyCode === 187 || e.keyCode === 278 || e.keyCode === 82 || e.key === "Menu" || e.key === "AppSwitch") {
       e.preventDefault();
       if (zone === "settings") closeSettings();
       expanded = true; zone = "grid"; g = 0; renderGrid(); paintFocus();
@@ -2217,8 +2229,10 @@
     var list;
     try { list = JSON.parse(TV.apps()); } catch (e) { return null; }
     return list.map(function (a) {
+      var useBanner = a.hasBanner || a.package === "com.android.vending";
       return { kind: "app", name: RENAME[a.package] ? t(RENAME[a.package]) : a.label, package: a.package,
-        banner: TV.bannerUrl ? TV.bannerUrl(a.package) : "http://tvos.invalid/banner/" + a.package };   // the launcher makes one when the app has none
+        hasBanner: a.hasBanner,
+        banner: useBanner ? (TV.bannerUrl ? TV.bannerUrl(a.package) : "http://tvos.invalid/banner/" + a.package) : null };
     });
   }
   function sortApps(list) {
@@ -2235,7 +2249,7 @@
   function render() {
     renderShelf();
     renderGrid();
-    if (!touched && zone !== "updask") startFocus();
+    if (!touched && zone !== "updask" && !expanded) startFocus();
     paintFocus();
   }
 
@@ -2329,8 +2343,30 @@
   // the native side calls these
   // Home on the remote also re-reads the lists, so an order arranged on the phone shows straight away
   window.tv = { testHold: function(i) { g = i; return holdApp(); }, testDrop: function() { dropLift(); }, testExpand: function() { expanded = true; renderGrid(); paintFocus(); },
-    openApps: function() { if (zone === "settings") closeSettings(); expanded = true; zone = "grid"; g = 0; renderGrid(); paintFocus(); }, back: goHome, home: function () { if (zone === "settings") closeSettings(); else goHome(); refresh(); },
-    resume: function () { okReset(); refresh(); if (!OFFLINE) refreshQuick(); refreshWeather(); },
+    openApps: function() {
+      if (zone === "settings") closeSettings();
+      expanded = true; zone = "grid"; g = 0; renderGrid();
+      var homeEl = document.querySelector(".home");
+      if (homeEl) homeEl.scrollTop = 0;
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      paintFocus();
+    },
+    back: goHome,
+    home: function () {
+      if (zone === "settings") closeSettings();
+      goHome();
+      refresh();
+    },
+    resume: function () {
+      okReset();
+      if (!expanded) {
+        refresh();
+      }
+      if (!OFFLINE) refreshQuick();
+      refreshWeather();
+    },
     // the launcher's file picker has copied the chosen photos into its own storage (Home settings)
     photosAdded: function (names) { photosAdded(names); },
     // the launcher's updater has news (Updater.kt)

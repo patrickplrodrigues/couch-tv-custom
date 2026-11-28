@@ -11,7 +11,11 @@
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
-PY="${PY:-$ROOT/.venv/bin/python}"
+if [ -f "$ROOT/.venv/Scripts/python.exe" ]; then
+  PY="${PY:-$ROOT/.venv/Scripts/python.exe}"
+else
+  PY="${PY:-$ROOT/.venv/bin/python}"
+fi
 T="$HERE/tvadb.py"
 TV_NAME=${TV_NAME:-living-room}
 : "${TV_IP:?set TV_IP to the address of the TV}"
